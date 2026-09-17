@@ -62,12 +62,12 @@ Early payment discounts
 Early payment discounts (cash discounts) defined on payment terms are
 applied automatically:
 
-- When the statement line is automatically matched with the journal item
-  of an invoice and its amount is exactly the discounted amount, before
-  the discount date.
-- When you manually add the journal item of an invoice and the amount
-  left on the statement line is exactly its discounted amount, before
-  its discount date.
+-  When the statement line is automatically matched with the journal
+   item of an invoice and its amount is exactly the discounted amount,
+   before the discount date.
+-  When you manually add the journal item of an invoice and the amount
+   left on the statement line is exactly its discounted amount, before
+   its discount date.
 
 The invoices are then fully paid and the discount lines (discount and
 tax reduction, depending on the payment term configuration) are
@@ -83,7 +83,7 @@ Known issues / Roadmap
 
 The following bugs are already detected:
 
-- Creation of activities on the chatter do show automatically
+-  Creation of activities on the chatter do show automatically
 
 Bug Tracker
 ===========
@@ -107,8 +107,11 @@ Authors
 Contributors
 ------------
 
-- Enric Tobella
-- Jacques-Etienne Baudoux (BCIM) <je@bcim.be>
+-  Enric Tobella
+-  Jacques-Etienne Baudoux (BCIM) <je@bcim.be>
+-  `Tecnativa <https://www.tecnativa.com>`__:
+
+   -  Víctor Martínez
 
 Other credits
 -------------
