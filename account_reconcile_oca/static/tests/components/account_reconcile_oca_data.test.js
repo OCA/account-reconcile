@@ -130,7 +130,7 @@ test("Delete Line", async () => {
         `[name="reconcile_data_info"] .o_reconcile_widget_line:first-child .o_account_reconcile_oca_data_line_debit`
     ).toHaveText("$ 100.00");
     expect(
-        `[name="reconcile_data_info"] .o_reconcile_widget_line:first-child .fa-trash-o`
+        `[name="reconcile_data_info"] .o_reconcile_widget_line:first-child button[data-icon="delete"]`
     ).toHaveCount(0);
     expect(
         `[name="reconcile_data_info"] .o_reconcile_widget_line:last-child .o_account_reconcile_oca_data_line_name`
@@ -139,12 +139,12 @@ test("Delete Line", async () => {
         `[name="reconcile_data_info"] .o_reconcile_widget_line:last-child .o_account_reconcile_oca_data_line_credit`
     ).toHaveText("$ 100.00");
     expect(
-        `[name="reconcile_data_info"] .o_reconcile_widget_line:last-child .fa-trash-o`
+        `[name="reconcile_data_info"] .o_reconcile_widget_line:last-child button[data-icon="delete"]`
     ).toHaveCount(1);
     expect(`[name="manual_reference"] input`).toHaveValue("");
     expect(`[name="manual_delete"] input`).not.toBeChecked();
     await click(
-        `[name="reconcile_data_info"] .o_reconcile_widget_line:last-child .fa-trash-o`
+        `[name="reconcile_data_info"] .o_reconcile_widget_line:last-child button[data-icon="delete"]`
     );
     await animationFrame();
     expect(`[name="manual_reference"] input`).toHaveValue("reconcile_auxiliary;2");

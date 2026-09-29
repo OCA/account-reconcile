@@ -1,21 +1,29 @@
 # Copyright 2025 Dixmit
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
-import odoo
-from odoo.tools import mute_logger
 
-from odoo.addons.web.tests.test_js import WebSuite
+from odoo.tests import no_retry, tagged
+
+from odoo.addons.web.tests.test_js import HootCommon, unit_test_error_checker
 
 
-@odoo.tests.tagged("post_install", "-at_install")
-class TestAccountReconcileOCAJS(WebSuite):
-    """Test Account Reconcile OCA JS code"""
-
-    def get_hoot_filters(self):
+@tagged("post_install", "-at_install")
+class TestAccountReconcileOCAJS(HootCommon):
+    def _get_hoot_filters(self, addons_from_asset_bundle, available_modules):
         self._test_params = [("+", "@account_reconcile_oca")]
-        return super().get_hoot_filters()
+        return super()._get_hoot_filters(addons_from_asset_bundle, available_modules)
 
-    @mute_logger(
-        "odoo.addons.account_reconcile_oca.tests.test_js.TestAccountReconcileOCAJS.test_automation_oca"
-    )
+    @no_retry
     def test_automation_oca(self):
-        self.test_unit_desktop()
+        module = "account_reconcile_oca"
+        addons = self._get_addons_from_asset_bundle("web.assets_unit_tests")
+        self.assertIn(module, addons)
+        filters = self._get_hoot_filters(addons, [module])
+        self.browser_js(
+            f"/web/tests?headless&loglevel=2&preset=desktop&timeout=15000{filters}",
+            "",
+            "",
+            login="admin",
+            timeout=1800,
+            success_signal="[HOOT] Test suite succeeded",
+            error_checker=unit_test_error_checker,
+        )
