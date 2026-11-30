@@ -273,7 +273,6 @@ class AccountMoveLineReconcileManual(models.TransientModel):
     def partial_reconcile(self):
         self.ensure_one()
         self.move_line_ids.reconcile()
-        return
 
     def _get_writeoff_vals_by_simulation(self):
         """
