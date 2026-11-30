@@ -1,0 +1,4 @@
+id,name,model_id,group_id/id,operation,domain
+access_account_reconcile_manual_model_full,Full access on account.reconcile.manual.model,account.reconcile.manual.model,account.group_account_manager,crud,
+access_account_reconcile_manual_model_read,Read access on account.reconcile.manual.model,account.reconcile.manual.model,account.group_account_user,r,
+access_account_move_line_reconcile_manual,Full access on account.move.line.reconcile.manual wizard,account.move.line.reconcile.manual,account.group_account_user,crud,

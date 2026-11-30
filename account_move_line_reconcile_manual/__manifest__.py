@@ -4,7 +4,7 @@
 
 {
     "name": "Account Move Line Reconcile Manual",
-    "version": "19.0.1.0.0",
+    "version": "20.0.1.0.0",
     "category": "Accounting",
     "license": "AGPL-3",
     "summary": "Manually reconcile Journal Items",
@@ -13,7 +13,7 @@
     "website": "https://github.com/OCA/account-reconcile",
     "depends": ["account"],
     "data": [
-        "security/ir.model.access.csv",
+        "security/ir.access.csv",
         "wizards/account_move_line_reconcile_manual_view.xml",
         "views/account_reconcile_manual_model.xml",
         "views/account_move_line.xml",
