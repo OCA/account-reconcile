@@ -1,5 +1,6 @@
 from odoo import Command
-from odoo.tests import Form, tagged
+from odoo.exceptions import AccessError
+from odoo.tests import Form, new_test_user, tagged
 from odoo.tools import mute_logger
 
 from .common import (
@@ -135,6 +136,18 @@ class TestReconciliationWidget(TestAccountReconciliationCommon):
             }
         )
         cls.move_3.action_post()
+        cls.user_1 = new_test_user(
+            cls.env,
+            login="reconcile_user_1",
+            groups="account.group_account_user",
+            company_id=cls.env.company.id,
+        )
+        cls.user_2 = new_test_user(
+            cls.env,
+            login="reconcile_user_2",
+            groups="account.group_account_user",
+            company_id=cls.env.company.id,
+        )
 
     @mute_logger("odoo.models.unlink")
     def test_reconcile(self):
@@ -320,3 +333,44 @@ class TestReconciliationWidget(TestAccountReconciliationCommon):
             .search(action["domain"])
         )
         self.assertFalse(result)
+
+    def test_reconcile_data_per_user(self):
+        """Each user keeps their own draft of the same reconciliation"""
+        account = self.non_current_assets_account
+        reconcile_account = (
+            self.env["account.account.reconcile"]
+            .with_user(self.user_1)
+            .search([("account_id", "=", account.id)])
+        )
+        with Form(reconcile_account) as f:
+            f.add_account_move_line_id = self.move_1.line_ids.filtered(
+                lambda r: r.account_id == account
+            )
+        # The compute does not depend on the uid, so drop the cached value
+        reconcile_account.invalidate_recordset(["reconcile_data_info"])
+        reconcile_account_2 = reconcile_account.with_user(self.user_2)
+        self.assertFalse(reconcile_account_2.reconcile_data_info.get("counterparts"))
+        reconcile_account.invalidate_recordset(["reconcile_data_info"])
+        self.assertTrue(reconcile_account.reconcile_data_info.get("counterparts"))
+
+    def test_reconcile_data_other_user_access(self):
+        """A user cannot access the reconcile data of another user"""
+        data_model = self.env["account.account.reconcile.data"]
+        data_1 = data_model.with_user(self.user_1).create(
+            {
+                "reconcile_id": 1,
+                "user_id": self.user_1.id,
+                "data": {"data": [], "counterparts": []},
+            }
+        )
+        data_model_2 = data_model.with_user(self.user_2)
+        self.assertFalse(data_model_2.search([("id", "=", data_1.id)]))
+        data_1_2 = data_1.with_user(self.user_2)
+        with self.assertRaises(AccessError):
+            data_1_2.read(["data"])
+        with self.assertRaises(AccessError):
+            data_1_2.write({"data": {"data": [], "counterparts": [1]}})
+        with self.assertRaises(AccessError):
+            data_1_2.unlink()
+        with self.assertRaises(AccessError):
+            data_model_2.create({"reconcile_id": 1, "user_id": self.user_1.id})
