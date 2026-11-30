@@ -37,7 +37,11 @@ class AccountMove(models.Model):
         st_lines_moves = self._get_reconciled_statement_lines()
         res = super().button_draft()
         for st_line, moves in st_lines_moves.items():
-            # Users allowed to reset an entry to draft (billing) may not be
-            # allowed to modify bank statement lines.
+            # Billing users can reset an entry to draft, and the standard
+            # button_draft already removes its reconciliation with the bank
+            # statement line, although they cannot write on statement lines.
+            # sudo() only puts that statement line back to the reconciliation
+            # queue; without it, resetting to draft would raise an AccessError
+            # for them, which the standard flow allows.
             st_line.sudo()._unreconcile_from_draft_moves(moves & self, moves - self)
         return res

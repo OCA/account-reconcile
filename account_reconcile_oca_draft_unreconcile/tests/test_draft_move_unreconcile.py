@@ -149,7 +149,7 @@ class TestDraftMoveUnreconcile(AccountTestInvoicingCommon):
         self.assertIn(invoice_4.name, body_3)
         # Both invoices are reset to draft: no other reconciliation is undone
         self.assertEqual(self._count_move_links(body_3), 2)
-        self.assertEqual(body_3.count("<br>"), 0)
+        self.assertNotIn("<br", body_3)
 
     def test_reconcile_again(self):
         invoice = self._create_invoice(100.0)
@@ -187,6 +187,49 @@ class TestDraftMoveUnreconcile(AccountTestInvoicingCommon):
 
         self.assertFalse(st_line.is_reconciled)
         self.assertIn(payment.move_id.name, st_line.move_id.message_ids[0].body)
+
+    def test_partial_payment_draft(self):
+        invoice = self._create_invoice(100.0)
+        st_line = self._create_st_lines([60.0])
+        self._reconcile(st_line, self._receivable_line(invoice))
+        self.assertTrue(st_line.is_reconciled)
+        self.assertEqual(invoice.payment_state, "partial")
+
+        invoice.button_draft()
+
+        self.assertEqual(invoice.state, "draft")
+        self.assertFalse(st_line.is_reconciled)
+        self.assertEqual(st_line.amount_residual, -60.0)
+        self.assertIn(invoice.name, st_line.move_id.message_ids[0].body)
+
+    def test_billing_user_without_bank_access(self):
+        """A billing user cannot write on statement lines, but can still reset
+        the invoice to draft, as in the standard flow."""
+        billing_user = self.env["res.users"].create(
+            {
+                "name": "Billing User",
+                "login": "billing_draft_unreconcile",
+                "groups_id": [
+                    (6, 0, [self.env.ref("account.group_account_invoice").id])
+                ],
+                "company_id": self.company_data["company"].id,
+                "company_ids": [(6, 0, self.company_data["company"].ids)],
+            }
+        )
+        invoice = self._create_invoice(100.0)
+        st_line = self._create_st_lines([100.0])
+        self._reconcile(st_line, self._receivable_line(invoice))
+        self.assertFalse(
+            st_line.with_user(billing_user).check_access_rights(
+                "write", raise_exception=False
+            )
+        )
+
+        invoice.with_user(billing_user).button_draft()
+
+        self.assertEqual(invoice.state, "draft")
+        self.assertFalse(st_line.is_reconciled)
+        self.assertEqual(self._number_to_reconcile(), 1)
 
     def test_unrelated_draft(self):
         invoice = self._create_invoice(100.0)
