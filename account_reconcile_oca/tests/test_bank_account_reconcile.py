@@ -1590,3 +1590,97 @@ class TestReconciliationWidget(TestAccountReconciliationCommon):
         )
         self.assertEqual(regex_line.balance, -100.0)
         self.assertEqual(percentage_line.balance, -900.0)
+
+    def _create_payment_tolerance_model(self, **vals):
+        return self.env["account.reconcile.model"].create(
+            {
+                "name": "Payment tolerance",
+                "rule_type": "invoice_matching",
+                "sequence": 1,
+                "match_partner": True,
+                "match_text_location_label": False,
+                "match_text_location_note": True,
+                "past_months_limit": 0,
+                "auto_reconcile": True,
+                "allow_payment_tolerance": True,
+                "payment_tolerance_type": "fixed_amount",
+                "payment_tolerance_param": 3,
+                "line_ids": [
+                    Command.create(
+                        {
+                            "account_id": self.current_assets_account.id,
+                            "amount_type": "percentage",
+                            "amount_string": "100",
+                        }
+                    )
+                ],
+                **vals,
+            }
+        )
+
+    def _create_payment_tolerance_line(self, invoice, amount):
+        return self.acc_bank_stmt_line_model.create(
+            {
+                "journal_id": self.bank_journal_euro.id,
+                "date": invoice.invoice_date,
+                "payment_ref": "Payment",
+                "narration": invoice.name,
+                "partner_id": invoice.partner_id.id,
+                "amount": amount,
+            }
+        )
+
+    def test_invoice_matching_payment_tolerance_auto(self):
+        """Only the accepted difference is written off, the invoice is paid"""
+        self._create_payment_tolerance_model()
+        for move_type, amount in (("out_invoice", 98), ("in_invoice", -98)):
+            with self.subTest(move_type=move_type):
+                invoice = self._create_invoice(
+                    move_type=move_type,
+                    currency_id=self.currency_euro_id,
+                    invoice_amount=100,
+                    date_invoice=time.strftime("%Y-07-01"),
+                    auto_validate=True,
+                )
+                line = self._create_payment_tolerance_line(invoice, amount)
+                self.assertTrue(line.is_reconciled)
+                self.assertEqual(invoice.amount_residual, 0)
+                write_off = line.line_ids.filtered(
+                    lambda r: r.account_id == self.current_assets_account
+                )
+                self.assertEqual(write_off.balance, 2 if amount > 0 else -2)
+
+    def test_invoice_matching_payment_tolerance_suggestion(self):
+        """The suggestion contains the invoice and the accepted difference"""
+        self._create_payment_tolerance_model(auto_reconcile=False)
+        invoice = self._create_invoice(
+            currency_id=self.currency_euro_id,
+            invoice_amount=100,
+            date_invoice=time.strftime("%Y-07-01"),
+            auto_validate=True,
+        )
+        line = self._create_payment_tolerance_line(invoice, 98)
+        self.assertFalse(line.is_reconciled)
+        self.assertTrue(line.can_reconcile)
+        self.assertEqual(
+            [
+                (data["kind"], data["amount"])
+                for data in line.reconcile_data_info["data"]
+            ],
+            [("liquidity", 98), ("other", -100), ("other", 2)],
+        )
+        line.reconcile_bank_line()
+        self.assertEqual(invoice.amount_residual, 0)
+
+    def test_invoice_matching_write_off_without_tolerance(self):
+        """Without payment tolerance, the invoice is partially paid"""
+        self._create_payment_tolerance_model(allow_payment_tolerance=False)
+        invoice = self._create_invoice(
+            currency_id=self.currency_euro_id,
+            invoice_amount=100,
+            date_invoice=time.strftime("%Y-07-01"),
+            auto_validate=True,
+        )
+        line = self._create_payment_tolerance_line(invoice, 98)
+        self.assertTrue(line.is_reconciled)
+        self.assertEqual(invoice.amount_residual, 2)
