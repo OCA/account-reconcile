@@ -1590,3 +1590,41 @@ class TestReconciliationWidget(TestAccountReconciliationCommon):
         )
         self.assertEqual(regex_line.balance, -100.0)
         self.assertEqual(percentage_line.balance, -900.0)
+
+    def test_invoice_matching_payment_tolerance(self):
+        """Only the accepted difference is written off, the invoice is paid"""
+        model = self.invoice_matching_models[:1]
+        model.write(
+            {
+                "active": True,
+                "allow_payment_tolerance": True,
+                "payment_tolerance_type": "fixed_amount",
+                "payment_tolerance_param": 3,
+                "line_ids": [
+                    Command.create({"account_id": self.current_assets_account.id})
+                ],
+            }
+        )
+        for auto_reconcile, tolerance, residual in (
+            (True, True, 0),
+            (False, True, 0),
+            # Without payment tolerance, the invoice is partially paid
+            (True, False, 2),
+        ):
+            with self.subTest(auto_reconcile=auto_reconcile, tolerance=tolerance):
+                model.auto_reconcile = auto_reconcile
+                model.allow_payment_tolerance = tolerance
+                invoice = self.create_invoice(invoice_amount=100)
+                line = self.acc_bank_stmt_line_model.create(
+                    {
+                        "journal_id": self.bank_journal_euro.id,
+                        "date": invoice.invoice_date,
+                        "payment_ref": invoice.name,
+                        "partner_id": invoice.partner_id.id,
+                        "amount": 98,
+                    }
+                )
+                if not auto_reconcile:
+                    line.reconcile_bank_line()
+                self.assertTrue(line.is_reconciled)
+                self.assertEqual(invoice.amount_residual, residual)

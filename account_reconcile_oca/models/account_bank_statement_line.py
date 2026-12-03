@@ -696,7 +696,8 @@ class AccountBankStatementLine(models.Model):
                 )
                 ._apply_rules(self, self._retrieve_partner())
             )
-            if res and res.get("status", "") == "write_off":
+            write_off = res and res.get("status", "") == "write_off"
+            if write_off and not res.get("amls"):
                 return self._recompute_suspense_line(
                     *self._reconcile_data_by_model(
                         data, res["model"], reconcile_auxiliary_id
@@ -707,13 +708,15 @@ class AccountBankStatementLine(models.Model):
                 # TODO should be signed in currency get_reconcile_currency
                 amount = self.amount_total_signed
                 epd_amls = res.get("early_payment_discount_amls")
+                tolerance = write_off and res["model"].allow_payment_tolerance
                 for line in res.get("amls", []):
                     reconcile_auxiliary_id, line_data = self._get_reconcile_line(
                         line,
                         "other",
                         is_counterpart=True,
-                        # With an early payment discount, the lines are fully paid
-                        max_amount=not epd_amls and amount,
+                        # With an early payment discount or an accepted payment
+                        # tolerance, the lines are fully paid
+                        max_amount=not (epd_amls or tolerance) and amount,
                         reconcile_auxiliary_id=reconcile_auxiliary_id,
                         move=True,
                     )
@@ -727,6 +730,10 @@ class AccountBankStatementLine(models.Model):
                         data, epd_amls, reconcile_auxiliary_id
                     )
                     data += epd_data
+                if tolerance:
+                    data, reconcile_auxiliary_id = self._reconcile_data_by_model(
+                        data, res["model"], reconcile_auxiliary_id
+                    )
                 if res.get("auto_reconcile") and self.reconcile_data_info:
                     self.reconcile_bank_line()
                 return self._recompute_suspense_line(
@@ -1167,7 +1174,8 @@ class AccountBankStatementLine(models.Model):
             )
             data += lines
         reconcile_auxiliary_id = 1
-        if res.get("status", "") == "write_off":
+        write_off = res.get("status", "") == "write_off"
+        if write_off and not res.get("amls"):
             data = self._recompute_suspense_line(
                 *self._reconcile_data_by_model(
                     data, res["model"], reconcile_auxiliary_id
@@ -1177,13 +1185,15 @@ class AccountBankStatementLine(models.Model):
         elif res.get("amls"):
             amount = self.amount_currency or self.amount
             epd_amls = res.get("early_payment_discount_amls")
+            tolerance = write_off and res["model"].allow_payment_tolerance
             for line in res.get("amls", []):
                 reconcile_auxiliary_id, line_datas = self._get_reconcile_line(
                     line,
                     "other",
                     is_counterpart=True,
-                    # With an early payment discount, the lines are fully paid
-                    max_amount=not epd_amls and amount,
+                    # With an early payment discount or an accepted payment
+                    # tolerance, the lines are fully paid
+                    max_amount=not (epd_amls or tolerance) and amount,
                     reconcile_auxiliary_id=reconcile_auxiliary_id,
                     move=True,
                 )
@@ -1197,6 +1207,10 @@ class AccountBankStatementLine(models.Model):
                     data, epd_amls, reconcile_auxiliary_id
                 )
                 data += epd_data
+            if tolerance:
+                data, reconcile_auxiliary_id = self._reconcile_data_by_model(
+                    data, res["model"], reconcile_auxiliary_id
+                )
             data = self._recompute_suspense_line(
                 data,
                 reconcile_auxiliary_id,
