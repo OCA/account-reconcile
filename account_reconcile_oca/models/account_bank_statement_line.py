@@ -1204,7 +1204,8 @@ class AccountBankStatementLine(models.Model):
             )
         if not data.get("can_reconcile"):
             return
-        getattr(self, f"_reconcile_bank_line_{self.journal_id.reconcile_mode}")(
+        self.reconcile_mode = self.journal_id.reconcile_mode
+        getattr(self, f"_reconcile_bank_line_{self.reconcile_mode}")(
             self._prepare_reconcile_line_data(data["data"])
         )
 
