@@ -1079,6 +1079,45 @@ class TestReconciliationWidget(TestAccountReconciliationCommon):
             self.env[move_action["res_model"]].browse(move_action["res_id"]),
         )
 
+    def test_open_statement_lines_journal_default(self):
+        journal = self.bank_journal_euro
+        line = self.acc_bank_stmt_line_model.create(
+            {"journal_id": journal.id, "payment_ref": "Deposit", "amount": 50}
+        )
+        statement = self.acc_bank_stmt_model.create(
+            {"line_ids": [Command.link(line.id)]}
+        )
+        # The caller may supply no active ID or the ID of a different journal.
+        for active_id in (False, self.bank_journal_usd.id):
+            with self.subTest(active_id=active_id):
+                action = statement.with_context(
+                    active_model="account.journal", active_id=active_id
+                ).action_open_statement_lines()
+                self.assertEqual(
+                    action["domain"], [("statement_id", "=", statement.id)]
+                )
+                new_line = self.acc_bank_stmt_line_model.with_context(
+                    **action["context"]
+                ).action_new_line()
+                form = Form(
+                    self.acc_bank_stmt_line_model.with_context(**new_line["context"]),
+                    view="account_reconcile_oca.bank_statement_line_form_add_view",
+                )
+                self.assertEqual(form.journal_id, journal)
+
+    def test_open_empty_statement_lines_journal_default(self):
+        journal = self.bank_journal_usd
+        statement = self.acc_bank_stmt_model.create({"name": "Empty statement"})
+        self.assertFalse(statement.journal_id)
+        # A record ID identifies a journal only when the caller is a journal.
+        for model in ("account.journal", "account.bank.statement"):
+            with self.subTest(model=model):
+                action = statement.with_context(
+                    active_model=model, active_id=journal.id
+                ).action_open_statement_lines()
+                expected = journal.id if model == "account.journal" else False
+                self.assertEqual(action["context"]["default_journal_id"], expected)
+
     @mute_logger("odoo.models.unlink")
     def test_journal_foreign_currency(self):
         inv1 = self.create_invoice(currency_id=self.currency_usd_id, invoice_amount=100)
