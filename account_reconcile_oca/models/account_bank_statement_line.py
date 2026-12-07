@@ -618,21 +618,12 @@ class AccountBankStatementLine(models.Model):
             new_line["partner_id"] = (
                 partner and [partner.id, partner.display_name] or False
             )
+            # The balance of the model is in company currency, like liquidity_amount
             amount = line.get("balance")
-            if self.foreign_currency_id:
-                amount = self.foreign_currency_id._convert(
-                    amount,
-                    self.journal_id.currency_id or self.company_currency_id,
-                    self.company_id,
-                    self.date,
-                )
             if currency != self.company_id.currency_id:
-                currency_amount = self.company_id.currency_id._convert(
-                    amount,
-                    currency,
-                    self.company_id,
-                    self.date,
-                )
+                currency_amount = self._prepare_counterpart_amounts_using_st_line_rate(
+                    self.company_id.currency_id, amount, amount
+                )["amount_currency"]
             new_line.update(
                 {
                     "reference": f"reconcile_auxiliary;{reconcile_auxiliary_id}",

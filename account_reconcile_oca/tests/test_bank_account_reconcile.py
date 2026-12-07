@@ -802,6 +802,36 @@ class TestReconciliationWidget(TestAccountReconciliationCommon):
         self.assertEqual(bank_stmt_line.move_id.line_ids[0].debit, expected_amount)
         self.assertEqual(bank_stmt_line.move_id.line_ids[1].credit, expected_amount)
 
+    def test_reconcile_model_with_statement_foreign_currency(self):
+        """
+        A reconcile model on a statement line with a foreign currency books the
+        full amount of the line, converted with the rate of the bank.
+        """
+        bank_stmt_line = self.acc_bank_stmt_line_model.create(
+            {
+                "name": "testLine",
+                "journal_id": self.bank_journal_euro.id,
+                "amount": 50,
+                "foreign_currency_id": self.currency_usd_id,
+                "amount_currency": 100,
+                "date": time.strftime("%Y-07-15"),
+            }
+        )
+        with Form(
+            bank_stmt_line,
+            view="account_reconcile_oca.bank_statement_line_form_reconcile_view",
+        ) as f:
+            f.manual_model_id = self.rule
+            self.assertTrue(f.can_reconcile)
+        bank_stmt_line.reconcile_bank_line()
+        counterpart = bank_stmt_line.move_id.line_ids.filtered(
+            lambda r: r.account_id == self.current_assets_account
+        )
+        self.assertEqual(counterpart.balance, -50)
+        self.assertEqual(counterpart.currency_id.id, self.currency_usd_id)
+        self.assertEqual(counterpart.amount_currency, -100)
+        self.assertEqual(len(bank_stmt_line.move_id.line_ids), 2)
+
     # Testing to check functionality
 
     @mute_logger("odoo.models.unlink")
