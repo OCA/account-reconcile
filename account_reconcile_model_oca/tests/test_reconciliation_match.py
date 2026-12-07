@@ -74,14 +74,14 @@ class TestReconciliationMatchingRules(AccountTestInvoicingCommon):
                 "name": "Invoices Matching Rule",
                 "sequence": "1",
                 "rule_type": "invoice_matching",
-                "auto_reconcile": False,
+                "trigger": "manual",
                 "match_nature": "both",
                 "match_same_currency": True,
                 "allow_payment_tolerance": True,
                 "match_text_location_note": True,
                 "match_text_location_reference": True,
                 "payment_tolerance_type": "percentage",
-                "payment_tolerance_param": 0.0,
+                "payment_tolerance": 0.0,
                 "match_partner": True,
                 "match_partner_ids": [
                     (6, 0, (cls.partner_1 + cls.partner_2 + cls.partner_3).ids)
@@ -287,7 +287,7 @@ class TestReconciliationMatchingRules(AccountTestInvoicingCommon):
                 "rule_type": "invoice_matching",
                 "allow_payment_tolerance": True,
                 "payment_tolerance_type": "percentage",
-                "payment_tolerance_param": 0.0,
+                "payment_tolerance": 0.0,
                 **kwargs,
                 "line_ids": [
                     Command.create(
@@ -497,7 +497,7 @@ class TestReconciliationMatchingRules(AccountTestInvoicingCommon):
     @freeze_time("2019-01-01")
     def test_zero_payment_tolerance_auto_reconcile(self):
         rule = self._create_reconcile_model(
-            auto_reconcile=True,
+            trigger="auto_reconcile",
             line_ids=[{}],
         )
 
@@ -531,7 +531,7 @@ class TestReconciliationMatchingRules(AccountTestInvoicingCommon):
     @freeze_time("2019-01-01")
     def test_not_enough_payment_tolerance(self):
         rule = self._create_reconcile_model(
-            payment_tolerance_param=0.5,
+            payment_tolerance=0.5,
             line_ids=[{}],
         )
 
@@ -564,7 +564,7 @@ class TestReconciliationMatchingRules(AccountTestInvoicingCommon):
     @freeze_time("2019-01-01")
     def test_enough_payment_tolerance(self):
         rule = self._create_reconcile_model(
-            payment_tolerance_param=2.0,
+            payment_tolerance=2.0,
             line_ids=[{}],
         )
 
@@ -596,8 +596,8 @@ class TestReconciliationMatchingRules(AccountTestInvoicingCommon):
     @freeze_time("2019-01-01")
     def test_enough_payment_tolerance_auto_reconcile_not_full(self):
         rule = self._create_reconcile_model(
-            payment_tolerance_param=1.0,
-            auto_reconcile=True,
+            payment_tolerance=1.0,
+            trigger="auto_reconcile",
             line_ids=[{"amount_type": "percentage_st_line", "amount_string": "200.0"}],
         )
 
@@ -649,8 +649,8 @@ class TestReconciliationMatchingRules(AccountTestInvoicingCommon):
     @freeze_time("2019-01-01")
     def test_enough_payment_tolerance_auto_reconcile(self):
         rule = self._create_reconcile_model(
-            payment_tolerance_param=1.0,
-            auto_reconcile=True,
+            payment_tolerance=1.0,
+            trigger="auto_reconcile",
             line_ids=[{}],
         )
 
@@ -682,9 +682,9 @@ class TestReconciliationMatchingRules(AccountTestInvoicingCommon):
     @freeze_time("2019-01-01")
     def test_percentage_st_line_auto_reconcile(self):
         rule = self._create_reconcile_model(
-            payment_tolerance_param=1.0,
+            payment_tolerance=1.0,
             rule_type="writeoff_suggestion",
-            auto_reconcile=True,
+            trigger="auto_reconcile",
             line_ids=[
                 {
                     "amount_type": "percentage_st_line",
@@ -817,11 +817,11 @@ class TestReconciliationMatchingRules(AccountTestInvoicingCommon):
         self.bank_line_1.amount += 5
 
         self.rule_1.sequence = 2
-        self.rule_1.auto_reconcile = True
-        self.rule_1.payment_tolerance_param = 10.0
+        self.rule_1.trigger = "auto_reconcile"
+        self.rule_1.payment_tolerance = 10.0
         self.rule_2.sequence = 1
         self.rule_2.match_partner_ids |= self.partner_2
-        self.rule_2.auto_reconcile = True
+        self.rule_2.trigger = "auto_reconcile"
 
         self._check_statement_matching(
             self.rule_1,
@@ -860,7 +860,7 @@ class TestReconciliationMatchingRules(AccountTestInvoicingCommon):
 
         self.rule_1.sequence = 2
         self.rule_1.allow_payment_tolerance = False
-        self.rule_1.auto_reconcile = True
+        self.rule_1.trigger = "auto_reconcile"
         self.rule_1.line_ids = [(5, 0, 0)]
 
         self._check_statement_matching(
@@ -890,7 +890,7 @@ class TestReconciliationMatchingRules(AccountTestInvoicingCommon):
         """Test auto reconciliation with a tax amount included in the bank stat. line"""
         self.rule_1.write(
             {
-                "auto_reconcile": True,
+                "trigger": "auto_reconcile",
                 "rule_type": "writeoff_suggestion",
                 "line_ids": [
                     (
@@ -938,7 +938,7 @@ class TestReconciliationMatchingRules(AccountTestInvoicingCommon):
         """Test the fiscal positions are applied by reconcile models when using taxes"""
         self.rule_1.write(
             {
-                "auto_reconcile": True,
+                "trigger": "auto_reconcile",
                 "rule_type": "writeoff_suggestion",
                 "line_ids": [
                     (
@@ -971,8 +971,9 @@ class TestReconciliationMatchingRules(AccountTestInvoicingCommon):
                 "tax_ids": [
                     Command.create(
                         {
-                            "tax_src_id": self.tax21.id,
-                            "tax_dest_id": self.tax12.id,
+                            "name": "Test Tax",
+                            "original_tax_ids": [Command.link(self.tax21.id)],
+                            "replacing_tax_ids": [Command.link(self.tax12.id)],
                         }
                     ),
                 ],
@@ -1135,8 +1136,8 @@ class TestReconciliationMatchingRules(AccountTestInvoicingCommon):
                 "match_partner": False,
                 "match_label": "contains",
                 "match_label_param": "doudlidou",  # match what we want to test
-                "payment_tolerance_param": 10.0,
-                "auto_reconcile": True,
+                "payment_tolerance": 10.0,
+                "trigger": "auto_reconcile",
             }
         )
 
@@ -1208,7 +1209,7 @@ class TestReconciliationMatchingRules(AccountTestInvoicingCommon):
                 "match_partner_ids": [(6, 0, partner.ids)],
                 "allow_payment_tolerance": True,
                 "payment_tolerance_type": "percentage",
-                "payment_tolerance_param": 5.0,
+                "payment_tolerance": 5.0,
                 "match_same_currency": False,
                 "company_id": self.company_data["company"].id,
                 "past_months_limit": False,
@@ -1302,7 +1303,7 @@ class TestReconciliationMatchingRules(AccountTestInvoicingCommon):
         journal_foreign_curr.currency_id = self.company_data["currency"]
 
         reco_model = self._create_reconcile_model(
-            auto_reconcile=True,
+            trigger="auto_reconcile",
             rule_type="writeoff_suggestion",
             line_ids=[
                 {
@@ -1452,7 +1453,7 @@ class TestReconciliationMatchingRules(AccountTestInvoicingCommon):
         def rollback():
             savepoint = self.cr.savepoint()
             yield
-            savepoint.rollback()
+            savepoint.close()
 
         rule = self._create_reconcile_model(
             match_partner=False,
@@ -1537,47 +1538,49 @@ class TestReconciliationMatchingRules(AccountTestInvoicingCommon):
             ("match_text_location_reference", "ref"),
             ("match_text_location_note", "narration"),
         ):
-            with self.subTest(rule_field=rule_field, st_line_field=st_line_field):
-                with rollback():
-                    rule[rule_field] = True
-                    st_line[st_line_field] = "123456"
-                    term_line.name = "123456"
+            with (
+                self.subTest(rule_field=rule_field, st_line_field=st_line_field),
+                rollback(),
+            ):
+                rule[rule_field] = True
+                st_line[st_line_field] = "123456"
+                term_line.name = "123456"
 
-                    # Matching if the corresponding flag is enabled.
-                    self.assertDictEqual(
-                        rule._apply_rules(st_line, None),
-                        {"amls": term_line, "model": rule},
-                    )
+                # Matching if the corresponding flag is enabled.
+                self.assertDictEqual(
+                    rule._apply_rules(st_line, None),
+                    {"amls": term_line, "model": rule},
+                )
 
-                    # It works also if the statement line contains the word.
-                    st_line[st_line_field] = "payment for 123456 urgent!"
-                    self.assertDictEqual(
-                        rule._apply_rules(st_line, None),
-                        {"amls": term_line, "model": rule},
-                    )
+                # It works also if the statement line contains the word.
+                st_line[st_line_field] = "payment for 123456 urgent!"
+                self.assertDictEqual(
+                    rule._apply_rules(st_line, None),
+                    {"amls": term_line, "model": rule},
+                )
 
-                    # Not if the invoice has nothing in common even if numerical.
-                    term_line.name = "78910"
-                    self.assertDictEqual(
-                        rule._apply_rules(st_line, None),
-                        {},
-                    )
+                # Not if the invoice has nothing in common even if numerical.
+                term_line.name = "78910"
+                self.assertDictEqual(
+                    rule._apply_rules(st_line, None),
+                    {},
+                )
 
-                    # Exact matching on a single word.
-                    st_line[st_line_field] = "TURLUTUTU21"
-                    term_line.name = "TURLUTUTU21"
-                    self.assertDictEqual(
-                        rule._apply_rules(st_line, None),
-                        {"amls": term_line, "model": rule},
-                    )
+                # Exact matching on a single word.
+                st_line[st_line_field] = "TURLUTUTU21"
+                term_line.name = "TURLUTUTU21"
+                self.assertDictEqual(
+                    rule._apply_rules(st_line, None),
+                    {"amls": term_line, "model": rule},
+                )
 
-                    # No matching if not enough numerical values.
-                    st_line[st_line_field] = "12"
-                    term_line.name = "selling 3 apples, 2 tomatoes and 12kg of potatoes"
-                    self.assertDictEqual(
-                        rule._apply_rules(st_line, None),
-                        {},
-                    )
+                # No matching if not enough numerical values.
+                st_line[st_line_field] = "12"
+                term_line.name = "selling 3 apples, 2 tomatoes and 12kg of potatoes"
+                self.assertDictEqual(
+                    rule._apply_rules(st_line, None),
+                    {},
+                )
 
         invoice2 = self.env["account.move"].create(
             {
@@ -1633,9 +1636,9 @@ class TestReconciliationMatchingRules(AccountTestInvoicingCommon):
 
         with self.subTest(test="single_currency"):
             st_line = self._create_st_line(
-                amount=100, payment_ref=None, partner_id=None
+                amount=100.21, payment_ref=None, partner_id=None
             )
-            invl = self._create_invoice_line(100, self.partner_1, "out_invoice")
+            invl = self._create_invoice_line(100.21, self.partner_1, "out_invoice")
             self._check_statement_matching(
                 self.rule_1,
                 {

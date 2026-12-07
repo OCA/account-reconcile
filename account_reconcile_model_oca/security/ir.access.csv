@@ -1,0 +1,4 @@
+id,name,model_id,group_id/id,operation,domain
+access_account_reconcile_model_partner_mapping_readonly,account.reconcile.model.partner.mapping.readonly,account.reconcile.model.partner.mapping,account.group_account_readonly,r,
+access_account_reconcile_model_partner_mapping_invoice,account.reconcile.model.partner.mapping.readonly,account.reconcile.model.partner.mapping,account.group_account_invoice,cr,
+access_account_reconcile_model_partner_mapping_basic,account.reconcile.model.partner.mapping.readonly,account.reconcile.model.partner.mapping,account.group_account_user,crud,

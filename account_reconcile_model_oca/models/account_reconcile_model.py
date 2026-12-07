@@ -9,6 +9,57 @@ from collections import defaultdict
 from dateutil.relativedelta import relativedelta
 
 from odoo import Command, api, fields, models, tools
+from odoo.exceptions import ValidationError
+from odoo.tools import SQL
+
+
+class AccountReconcileModelPartnerMapping(models.Model):
+    _name = "account.reconcile.model.partner.mapping"
+    _description = "Partner mapping for reconciliation models"
+    _check_company_auto = True
+
+    model_id = fields.Many2one(
+        comodel_name="account.reconcile.model",
+        readonly=True,
+        required=True,
+        ondelete="cascade",
+    )
+    company_id = fields.Many2one(related="model_id.company_id")
+    partner_id = fields.Many2one(
+        comodel_name="res.partner",
+        required=True,
+        ondelete="cascade",
+        check_company=True,
+    )
+    payment_ref_regex = fields.Char(string="Find Text in Label")
+    narration_regex = fields.Char(string="Find Text in Notes")
+
+    @api.constrains("narration_regex", "payment_ref_regex")
+    def validate_regex(self):
+        for record in self:
+            if not (record.narration_regex or record.payment_ref_regex):
+                raise ValidationError(
+                    self.env._(
+                        "Please set at least one of the match texts to create a partner"
+                        " mapping."
+                    )
+                )
+            current_regex = None
+            try:
+                if record.payment_ref_regex:
+                    current_regex = record.payment_ref_regex
+                    re.compile(record.payment_ref_regex)
+                if record.narration_regex:
+                    current_regex = record.narration_regex
+                    re.compile(record.narration_regex)
+            except re.error as err:
+                raise ValidationError(
+                    self.env._(
+                        "The following regular expression is invalid to create a"
+                        " partner mapping: %s",
+                        current_regex,
+                    )
+                ) from err
 
 
 class AccountReconcileModel(models.Model):
@@ -18,6 +69,127 @@ class AccountReconcileModel(models.Model):
         string="Unique match",
         help="If this box is checked, counterparts will only be suggested if only "
         "one possible counterpart is found.",
+    )
+    match_nature = fields.Selection(
+        selection=[
+            ("amount_received", "Received"),
+            ("amount_paid", "Paid"),
+            ("both", "Paid/Received"),
+        ]
+    )
+    match_same_currency = fields.Boolean(default=True)
+    allow_payment_tolerance = fields.Boolean(
+        default=True,
+        help="Difference accepted in case of underpayment.",
+    )
+    match_text_location_note = fields.Boolean(
+        default=False,
+        help="Search in the Statement's Note to find the Invoice/Payment's reference",
+        tracking=True,
+    )
+    match_text_location_reference = fields.Boolean(
+        default=False,
+        help=(
+            "Search in the Statement's Reference to find"
+            " the Invoice/Payment's reference"
+        ),
+        tracking=True,
+    )
+    match_text_location_label = fields.Boolean(
+        default=True,
+        help="Search in the Statement's Label to find the Invoice/Payment's reference",
+        tracking=True,
+    )
+    match_partner = fields.Boolean(
+        string="Partner is Set",
+        tracking=True,
+        help=(
+            "The reconciliation model will only be applied when a customer/vendor"
+            " is set."
+        ),
+    )
+    match_partner_ids = fields.Many2many(
+        "res.partner",
+        string="Matching partners",
+        help=(
+            "The reconciliation model will only be applied to the"
+            " selected customers/vendors."
+        ),
+    )
+    match_partner_category_ids = fields.Many2many(
+        "res.partner.category",
+        string="Matching categories",
+        help=(
+            "The reconciliation model will only be applied to the selected"
+            " customer/vendor categories."
+        ),
+    )
+    rule_type = fields.Selection(
+        selection_add=[
+            ("writeoff_button", "Button to generate counterpart entry"),
+            ("writeoff_suggestion", "Rule to suggest counterpart entry"),
+            ("invoice_matching", "Rule to match invoices/bills"),
+        ],
+        string="Type",
+        default="writeoff_button",
+        tracking=True,
+    )
+    partner_mapping_line_ids = fields.One2many(
+        string="Partner Mapping Lines",
+        comodel_name="account.reconcile.model.partner.mapping",
+        inverse_name="model_id",
+        help="The mapping uses regular expressions.\n"
+        "- To Match the text at the beginning of the line (in label or notes),"
+        " simply fill in your text.\n"
+        "- To Match the text anywhere (in label or notes), put your text between .*\n"
+        "  e.g: .*N°48748 abc123.*",
+    )
+    match_note = fields.Selection(
+        selection=[
+            ("contains", "Contains"),
+            ("not_contains", "Not Contains"),
+            ("match_regex", "Match Regex"),
+        ],
+        string="Note",
+        tracking=True,
+        help="""The reconciliation model will only be applied when the note:
+        * Contains: The proposition note must contains this string (case insensitive).
+        * Not Contains: Negation of "Contains".
+        * Match Regex: Define your own regular expression.""",
+    )
+    match_note_param = fields.Char(string="Note Parameter", tracking=True)
+    match_transaction_type = fields.Selection(
+        selection=[
+            ("contains", "Contains"),
+            ("not_contains", "Not Contains"),
+            ("match_regex", "Match Regex"),
+        ],
+        string="Transaction Type",
+        tracking=True,
+        help="The reconciliation model will only be applied"
+        " when the transaction type:\n"
+        "* Contains: The proposition transaction type must contains"
+        " this string (case insensitive).\n"
+        '* Not Contains: Negation of "Contains".\n'
+        "* Match Regex: Define your own regular expression.",
+    )
+    match_transaction_type_param = fields.Char(
+        string="Transaction Type Parameter", tracking=True
+    )
+    past_months_limit = fields.Integer(
+        string="Search Months Limit",
+        default=18,
+        tracking=True,
+        help="Number of months in the past to consider entries from when"
+        " applying this model.",
+    )
+    counterpart_type = fields.Selection(
+        selection=[
+            ("general", "Journal Entry"),
+            ("sale", "Customer Invoices"),
+            ("purchase", "Vendor Bills"),
+        ],
+        default="general",
     )
 
     @api.onchange("rule_type")
@@ -151,7 +323,7 @@ class AccountReconcileModel(models.Model):
         self.ensure_one()
 
         if self.rule_type == "invoice_matching" and (
-            not self.allow_payment_tolerance or self.payment_tolerance_param == 0
+            not self.allow_payment_tolerance or self.payment_tolerance == 0
         ):
             return []
 
@@ -261,7 +433,7 @@ class AccountReconcileModel(models.Model):
                 return {
                     "model": rec_model,
                     "status": "write_off",
-                    "auto_reconcile": rec_model.auto_reconcile,
+                    "auto_reconcile": rec_model.trigger == "auto_reconcile",
                 }
         return {}
 
@@ -435,14 +607,9 @@ class AccountReconcileModel(models.Model):
         self.env["account.move.line"].flush_model()
 
         aml_domain = self._get_invoice_matching_amls_domain(st_line, partner)
-        query = self.env["account.move.line"]._where_calc(aml_domain)
-        from_string, from_params = query.from_clause
-        where_string, where_params = query.where_clause
-        from_clause = from_string
-        where_clause = where_string
+        query = self.env["account.move.line"]._search(aml_domain, bypass_access=True)
 
         sub_queries = []
-        all_params = []
         aml_cte = ""
         (
             numerical_tokens,
@@ -450,7 +617,8 @@ class AccountReconcileModel(models.Model):
             _text_tokens,
         ) = self._get_invoice_matching_st_line_tokens(st_line)
         if numerical_tokens or exact_tokens:
-            aml_cte = rf"""
+            aml_cte = SQL(
+                """
                 WITH aml_cte AS (
                     SELECT
                         account_move_line.id as account_move_line_id,
@@ -459,13 +627,15 @@ class AccountReconcileModel(models.Model):
                         account_move_line.name as account_move_line_name,
                         account_move_line__move_id.name as account_move_line__move_id_name,
                         account_move_line__move_id.ref as account_move_line__move_id_ref
-                    FROM {from_clause}
+                    FROM %s
                     JOIN account_move account_move_line__move_id
                         ON account_move_line__move_id.id = account_move_line.move_id
-                    WHERE {where_clause}
+                    WHERE %s
                 )
-            """  # noqa: E501
-            all_params += where_params
+            """,  # noqa E501
+                query.from_clause,
+                query.where_clause or SQL("TRUE"),
+            )
 
         enabled_matches = []
         if self.match_text_location_label:
@@ -478,7 +648,7 @@ class AccountReconcileModel(models.Model):
         if numerical_tokens:
             for table_alias, field in enabled_matches:
                 sub_queries.append(
-                    rf"""
+                    SQL(rf"""
                     SELECT
                         account_move_line_id as id,
                         account_move_line_date as date,
@@ -496,13 +666,13 @@ class AccountReconcileModel(models.Model):
                         ) AS token
                     FROM aml_cte
                     WHERE {table_alias}_{field} IS NOT NULL
-                """
+                """)
                 )
 
         if exact_tokens:
             for table_alias, field in enabled_matches:
                 sub_queries.append(
-                    rf"""
+                    SQL(f"""
                     SELECT
                         account_move_line_id as id,
                         account_move_line_date as date,
@@ -510,30 +680,31 @@ class AccountReconcileModel(models.Model):
                         {table_alias}_{field} AS token
                     FROM aml_cte
                     WHERE COALESCE({table_alias}_{field}, '') != ''
-                """
+                """)
                 )
 
         if sub_queries:
-            order_by = get_order_by_clause(alias="sub")
-            self._cr.execute(
-                aml_cte
-                + """
-                    SELECT
-                        sub.id,
-                        COUNT(*) AS nb_match
-                    FROM ("""
-                + " UNION ALL ".join(sub_queries)
-                + """) AS sub
-                    WHERE sub.token IN %s
-                    GROUP BY sub.date_maturity, sub.date, sub.id
-                    HAVING COUNT(*) > 0
-                    ORDER BY nb_match DESC, """
-                + order_by
-                + """
+            order_by = SQL(get_order_by_clause(alias="sub"))
+            self.env.cr.execute(
+                SQL(
+                    """
+                %s
+                SELECT
+                    sub.id,
+                    COUNT(*) AS nb_match
+                FROM (%s) AS sub
+                WHERE sub.token IN %s
+                GROUP BY sub.date_maturity, sub.date, sub.id
+                HAVING COUNT(*) > 0
+                ORDER BY nb_match DESC, %s
                 """,
-                all_params + [tuple(numerical_tokens + exact_tokens)],
+                    aml_cte,
+                    SQL(" UNION ALL ").join(sub_queries),
+                    tuple(numerical_tokens + exact_tokens),
+                    order_by,
+                )
             )
-            candidate_ids = [r[0] for r in self._cr.fetchall()]
+            candidate_ids = [r[0] for r in self.env.cr.fetchall()]
             if candidate_ids and (
                 not self.unique_matching
                 or (self.unique_matching and len(candidate_ids) == 1)
@@ -564,26 +735,23 @@ class AccountReconcileModel(models.Model):
                 aml_amount_field = "amount_residual_currency"
 
             order_by = get_order_by_clause(alias="account_move_line")
-            self._cr.execute(
-                f"""
+            self.env.cr.execute(
+                SQL(
+                    f"""
                     SELECT account_move_line.id
-                    FROM {from_clause}
+                    FROM %s
                     WHERE
-                        {where_clause}
-                        AND account_move_line.currency_id = %s
-                        AND ROUND(account_move_line.{aml_amount_field}, %s) = ROUND(%s, %s)
+                        %s
+                        AND account_move_line.currency_id = {st_line_currency.id}
+                        AND ROUND(account_move_line.{aml_amount_field}, {st_line_currency.decimal_places}) = ROUND({-st_line.amount_residual}, {st_line_currency.decimal_places})
                     ORDER BY {order_by}
-                """,  # noqa: E501
-                where_params
-                + [
-                    st_line_currency.id,
-                    st_line_currency.decimal_places,
-                    -st_line.amount_residual,
-                    st_line_currency.decimal_places,
-                ],
+                """,  # noqa E501
+                    query.from_clause,
+                    query.where_clause or SQL("TRUE"),
+                ),
             )
             amls = self.env["account.move.line"].browse(
-                [row[0] for row in self._cr.fetchall()]
+                [row[0] for row in self.env.cr.fetchall()]
             )
         else:
             amls = self.env["account.move.line"].search(
@@ -662,7 +830,7 @@ class AccountReconcileModel(models.Model):
             if (
                 "allow_auto_reconcile" in status
                 and candidate_vals["allow_auto_reconcile"]
-                and self.auto_reconcile
+                and self.trigger == "auto_reconcile"
             ):
                 result["auto_reconcile"] = True
 
@@ -835,7 +1003,7 @@ class AccountReconcileModel(models.Model):
             return {"allow_auto_reconcile"}
 
         # No tolerance, reject the candidates.
-        if self.payment_tolerance_param == 0:
+        if self.payment_tolerance == 0:
             return {"rejected"}
 
         # If the tolerance is expressed as a fixed amount, check the residual payment
@@ -843,7 +1011,7 @@ class AccountReconcileModel(models.Model):
         if (
             self.payment_tolerance_type == "fixed_amount"
             and st_line_currency.compare_amounts(
-                -amount_curr_after_rec, self.payment_tolerance_param
+                -amount_curr_after_rec, self.payment_tolerance
             )
             <= 0
         ):
@@ -856,7 +1024,7 @@ class AccountReconcileModel(models.Model):
         if (
             self.payment_tolerance_type == "percentage"
             and st_line_currency.compare_amounts(
-                reconciled_percentage_left, self.payment_tolerance_param
+                reconciled_percentage_left, self.payment_tolerance
             )
             <= 0
         ):

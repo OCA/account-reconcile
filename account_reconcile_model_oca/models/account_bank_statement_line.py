@@ -6,7 +6,7 @@
 from odoo import models
 from odoo.tools import SQL, html2plaintext
 
-from odoo.addons.base.models.res_bank import sanitize_account_number
+from odoo.addons.base.models.res_partner_bank import sanitize_account_number
 
 
 class AccountBankStatementLine(models.Model):
@@ -105,8 +105,8 @@ class AccountBankStatementLine(models.Model):
                 query_parts,
                 self.company_id.id,
             )
-            self._cr.execute(final_query)
-            row = self._cr.fetchone()
+            self.env.cr.execute(final_query)
+            row = self.env.cr.fetchone()
             if row:
                 return self.env["res.partner"].browse(row[0])
 
@@ -121,14 +121,12 @@ class AccountBankStatementLine(models.Model):
         self.ensure_one()
 
         st_line_text_values = []
-        if not allowed_fields or "payment_ref" in allowed_fields:
-            if self.payment_ref:
-                st_line_text_values.append(self.payment_ref)
+        if not allowed_fields or "payment_ref" in allowed_fields and self.payment_ref:
+            st_line_text_values.append(self.payment_ref)
         if not allowed_fields or "narration" in allowed_fields:
             value = html2plaintext(self.narration or "")
             if value:
                 st_line_text_values.append(value)
-        if not allowed_fields or "ref" in allowed_fields:
-            if self.ref:
-                st_line_text_values.append(self.ref)
+        if (not allowed_fields or "ref" in allowed_fields) and self.ref:
+            st_line_text_values.append(self.ref)
         return st_line_text_values
