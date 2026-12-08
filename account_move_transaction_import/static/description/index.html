@@ -375,7 +375,7 @@ ul.auto-toc {
 !! source digest: sha256:88297184e6bb6672cb35ed90f448ba07d0d8724d7c060bd805baf5016e6838dd
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! -->
 <p><a class="reference external image-reference" href="https://odoo-community.org/page/development-status"><img alt="Beta" src="https://img.shields.io/badge/maturity-Beta-yellow.png" /></a> <a class="reference external image-reference" href="http://www.gnu.org/licenses/agpl-3.0-standalone.html"><img alt="License: AGPL-3" src="https://img.shields.io/badge/license-AGPL--3-blue.png" /></a> <a class="reference external image-reference" href="https://github.com/OCA/account-reconcile/tree/18.0/account_move_transaction_import"><img alt="OCA/account-reconcile" src="https://img.shields.io/badge/github-OCA%2Faccount--reconcile-lightgray.png?logo=github" /></a> <a class="reference external image-reference" href="https://translation.odoo-community.org/projects/account-reconcile-18-0/account-reconcile-18-0-account_move_transaction_import"><img alt="Translate me on Weblate" src="https://img.shields.io/badge/weblate-Translate%20me-F47D42.png" /></a> <a class="reference external image-reference" href="https://runboat.odoo-community.org/builds?repo=OCA/account-reconcile&amp;target_branch=18.0"><img alt="Try me on Runboat" src="https://img.shields.io/badge/runboat-Try%20me-875A7B.png" /></a></p>
-<p>Payment Transaction in Odoo from credit card Payment Acquirer do
+<p>Payment Transaction in Odoo from credit card Payment Provider do
 generates accounting entries (by generating a Payment) when processed.
 Sometimes we do need to import the credit card statement but then the
 accounting entries would be duplicated. Some of the reason to import the
@@ -385,7 +385,7 @@ payment are registered in the accounting. (If you do some refund or
 payment operation outside Odoo you will still have it in your odoo
 accounting)</p>
 <p>This module allows to disable the automatic creation of payment when the
-transaction is processed (option on the Payment Acquirer). It adds a
+transaction is processed (option on the Payment Provider). It adds a
 completion rule allowing to complete the information of the imported
 line with the transaction information and link the imported payment with
 the odoo payment transaction. It tries to automatically reconcile

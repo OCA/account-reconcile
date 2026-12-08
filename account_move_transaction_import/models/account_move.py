@@ -29,7 +29,7 @@ class AccountMove(models.Model):
         (to_reconcile_inv_line | payment_lines).reconcile()
 
     def _post(self, soft=True):
-        res = super()._post()
+        res = super()._post(soft=soft)
         # On invoice post, try to reconcile it with linked transaction having a posted
         # payment line
         invoices = self.filtered(
