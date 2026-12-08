@@ -406,3 +406,15 @@ class TestReconcileEarlyPaymentDiscount(TestAccountReconciliationCommon):
             f.manual_reference = f"account.move.line;{term_lines[1].id}"
             f.manual_delete = True
         self.assertFalse(self._epd_reconcile_lines(st_line))
+
+    def test_auto_reconcile_several_invoices_with_discount(self):
+        """The invoice matching model applies the discount of several invoices"""
+        self.invoice_matching_model.auto_reconcile = True
+        invoices = self._create_epd_invoice() + self._create_epd_invoice()
+        st_line = self._create_st_line(233.24, invoices[0], payment_ref="Pay them")
+        self.assertTrue(st_line.is_reconciled)
+        self.assertEqual(invoices.mapped("payment_state"), ["paid", "paid"])
+        discount_line = st_line.move_id.line_ids.filtered(
+            lambda line: line.account_id == self.discount_loss_account
+        )
+        self.assertEqual(sum(discount_line.mapped("debit")), 4.0)
