@@ -932,6 +932,20 @@ class TestReconciliationMatchingRules(AccountTestInvoicingCommon):
             },
         )
 
+        # The purchase taxes of a payment are reported like a vendor bill, those
+        # of a receipt like a vendor refund
+        for balance, document_type in ((121, "invoice"), (-600, "refund")):
+            repartitions = self.env["account.tax.repartition.line"].browse(
+                [
+                    line["tax_repartition_line_id"]
+                    for line in self.rule_1._get_write_off_move_lines_dict(
+                        balance, False
+                    )
+                    if line.get("tax_repartition_line_id")
+                ]
+            )
+            self.assertEqual(set(repartitions.mapped("document_type")), {document_type})
+
     def test_auto_reconcile_with_tax_fpos(self):
         """Test the fiscal positions are applied by reconcile models when using taxes"""
         self.rule_1.write(
