@@ -71,8 +71,14 @@ class TestReconcileEarlyPaymentDiscount(TestAccountReconciliationCommon):
         ).active = False
 
     def _create_epd_invoice(
-        self, move_type="out_invoice", price_unit=100.0, payment_term=None, tax=None
+        self,
+        move_type="out_invoice",
+        price_unit=100.0,
+        payment_term=None,
+        tax=None,
+        invoice_date=None,
     ):
+        invoice_date = invoice_date or self.invoice_date
         if tax is None:
             tax = (
                 self.tax_sale_19 if move_type == "out_invoice" else self.tax_purchase_19
@@ -81,8 +87,8 @@ class TestReconcileEarlyPaymentDiscount(TestAccountReconciliationCommon):
             {
                 "move_type": move_type,
                 "partner_id": self.partner_agrolait.id,
-                "invoice_date": self.invoice_date,
-                "date": self.invoice_date,
+                "invoice_date": invoice_date,
+                "date": invoice_date,
                 "invoice_payment_term_id": (payment_term or self.payment_term_epd).id,
                 "invoice_line_ids": [
                     Command.create(
@@ -292,3 +298,111 @@ class TestReconcileEarlyPaymentDiscount(TestAccountReconciliationCommon):
         st_line.reconcile_bank_line()
         self.assertEqual(invoice.payment_state, "partial")
         self.assertEqual(invoice.amount_residual, 69.0)
+
+    def _manual_add_term_lines(self, st_line, invoices):
+        term_lines = invoices.line_ids.filtered(
+            lambda line: line.display_type == "payment_term"
+        )
+        with Form(
+            st_line,
+            view="account_reconcile_oca.bank_statement_line_form_reconcile_view",
+        ) as f:
+            for term_line in term_lines:
+                f.add_account_move_line_id = term_line
+        return term_lines
+
+    def test_manual_add_several_invoices_with_discount(self):
+        """One payment of 2 x 116.62 applies the discount of both invoices"""
+        self._disable_invoice_matching_models()
+        invoices = self._create_epd_invoice() + self._create_epd_invoice()
+        st_line = self._create_st_line(233.24, invoices[0])
+        self._manual_add_term_lines(st_line, invoices)
+        self.assertTrue(st_line.can_reconcile)
+        # One discount line and one tax reduction line for both invoices
+        epd_lines = self._epd_reconcile_lines(st_line)
+        self.assertEqual(sum(line["amount"] for line in epd_lines), 4.76)
+        st_line.reconcile_bank_line()
+        self.assertEqual(invoices.mapped("payment_state"), ["paid", "paid"])
+        discount_line = st_line.move_id.line_ids.filtered(
+            lambda line: line.account_id == self.discount_loss_account
+        )
+        self.assertEqual(sum(discount_line.mapped("debit")), 4.0)
+
+    def test_manual_add_several_vendor_bills_with_discount(self):
+        self._disable_invoice_matching_models()
+        bills = self._create_epd_invoice(
+            move_type="in_invoice"
+        ) + self._create_epd_invoice(move_type="in_invoice")
+        st_line = self._create_st_line(-233.24, bills[0])
+        self._manual_add_term_lines(st_line, bills)
+        self.assertTrue(st_line.can_reconcile)
+        st_line.reconcile_bank_line()
+        self.assertEqual(bills.mapped("payment_state"), ["paid", "paid"])
+        discount_line = st_line.move_id.line_ids.filtered(
+            lambda line: line.account_id == self.discount_gain_account
+        )
+        self.assertEqual(sum(discount_line.mapped("credit")), 4.0)
+
+    def test_manual_add_several_invoices_other_amount(self):
+        """A payment different from the sum of the discounted amounts gets no
+        discount"""
+        self._disable_invoice_matching_models()
+        invoices = self._create_epd_invoice() + self._create_epd_invoice()
+        st_line = self._create_st_line(230.0, invoices[0])
+        self._manual_add_term_lines(st_line, invoices)
+        self.assertFalse(self._epd_reconcile_lines(st_line))
+        st_line.reconcile_bank_line()
+        self.assertEqual(invoices.mapped("payment_state"), ["paid", "partial"])
+
+    def _create_invoices_within_and_past_discount_period(self):
+        return self._create_epd_invoice() + self._create_epd_invoice(
+            invoice_date=fields.Date.from_string("2025-12-01")
+        )
+
+    def test_manual_add_several_invoices_some_with_discount(self):
+        """One payment of 116.62 + 119.00 applies the discount of the invoice
+        within the discount period only"""
+        self._disable_invoice_matching_models()
+        invoices = self._create_invoices_within_and_past_discount_period()
+        st_line = self._create_st_line(235.62, invoices[0])
+        self._manual_add_term_lines(st_line, invoices)
+        self.assertTrue(st_line.can_reconcile)
+        epd_lines = self._epd_reconcile_lines(st_line)
+        self.assertEqual(sum(line["amount"] for line in epd_lines), 2.38)
+        st_line.reconcile_bank_line()
+        self.assertEqual(invoices.mapped("payment_state"), ["paid", "paid"])
+        discount_line = st_line.move_id.line_ids.filtered(
+            lambda line: line.account_id == self.discount_loss_account
+        )
+        self.assertEqual(sum(discount_line.mapped("debit")), 2.0)
+
+    def test_manual_delete_invoice_without_discount_removes_discount(self):
+        """Deleting the journal item without discount of a payment also removes
+        the discount of the other one"""
+        self._disable_invoice_matching_models()
+        invoices = self._create_invoices_within_and_past_discount_period()
+        st_line = self._create_st_line(235.62, invoices[0])
+        term_lines = self._manual_add_term_lines(st_line, invoices)
+        self.assertTrue(self._epd_reconcile_lines(st_line))
+        with Form(
+            st_line,
+            view="account_reconcile_oca.bank_statement_line_form_reconcile_view",
+        ) as f:
+            f.manual_reference = f"account.move.line;{term_lines[1].id}"
+            f.manual_delete = True
+        self.assertFalse(self._epd_reconcile_lines(st_line))
+
+    def test_manual_delete_one_of_several_invoices_removes_discount(self):
+        """Deleting one of the journal items removes the grouped discount lines"""
+        self._disable_invoice_matching_models()
+        invoices = self._create_epd_invoice() + self._create_epd_invoice()
+        st_line = self._create_st_line(233.24, invoices[0])
+        term_lines = self._manual_add_term_lines(st_line, invoices)
+        self.assertTrue(self._epd_reconcile_lines(st_line))
+        with Form(
+            st_line,
+            view="account_reconcile_oca.bank_statement_line_form_reconcile_view",
+        ) as f:
+            f.manual_reference = f"account.move.line;{term_lines[1].id}"
+            f.manual_delete = True
+        self.assertFalse(self._epd_reconcile_lines(st_line))

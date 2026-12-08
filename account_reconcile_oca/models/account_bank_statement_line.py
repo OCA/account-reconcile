@@ -251,12 +251,108 @@ class AccountBankStatementLine(models.Model):
                     new_data, move_line, reconcile_auxiliary_id
                 )
                 new_data += epd_data
+            else:
+                (
+                    group_move_lines,
+                    epd_move_lines,
+                ) = self._get_grouped_early_payment_discount_lines(new_data)
+                if epd_move_lines:
+                    (
+                        reconcile_auxiliary_id,
+                        new_data,
+                    ) = self._apply_grouped_early_payment_discount(
+                        new_data,
+                        group_move_lines,
+                        epd_move_lines,
+                        reconcile_auxiliary_id,
+                    )
         self.reconcile_data_info = self._recompute_suspense_line(
             new_data,
             reconcile_auxiliary_id,
             self.manual_reference,
         )
         self.can_reconcile = self.reconcile_data_info.get("can_reconcile", False)
+
+    def _is_early_payment_discount_line_data(self, line, move_line_ids):
+        """Check if the reconcile line is a counterpart of the given journal items,
+        or is computed from them (exchange difference, early payment discount).
+        """
+        return bool(
+            set(line.get("counterpart_line_ids", [])) & set(move_line_ids)
+            or line.get("original_exchange_line_id") in move_line_ids
+            or set(line.get("epd_counterpart_line_ids", [])) & set(move_line_ids)
+        )
+
+    def _get_grouped_early_payment_discount_lines(self, data):
+        """Check if the journal items added to the reconciliation must be paid with
+        the early payment discount of the eligible ones, as the register payment
+        wizard does for a grouped payment: the amount of the statement line is
+        exactly the sum of the discounted amounts of the eligible journal items and
+        of the residual amounts of the others.
+        :return: A tuple (all the journal items, the ones paid with their discount),
+          both empty if no discount applies.
+        """
+        self.ensure_one()
+        move_line_ids = []
+        for line in data:
+            if line["kind"] == "other" and not line.get("is_exchange_counterpart"):
+                move_line_ids += line.get("counterpart_line_ids", [])
+        move_lines = self.env["account.move.line"].browse(
+            list(dict.fromkeys(move_line_ids))
+        )
+        no_discount = move_lines.browse(), move_lines.browse()
+        currency = self._get_reconcile_currency()
+        if len(move_lines) < 2 or move_lines.currency_id != currency:
+            return no_discount
+        epd_move_lines = move_lines.filtered(
+            lambda move_line: self._is_early_payment_discount_applicable(
+                move_line, move_line.discount_amount_currency
+            )
+        )
+        if not epd_move_lines:
+            return no_discount
+        pending_amount = sum(
+            self._get_amount_currency(line, currency)
+            for line in data
+            if line["kind"] != "suspense"
+            and not self._is_early_payment_discount_line_data(line, move_lines.ids)
+        )
+        amount_to_pay = sum(epd_move_lines.mapped("discount_amount_currency")) + sum(
+            (move_lines - epd_move_lines).mapped("amount_residual_currency")
+        )
+        if currency.compare_amounts(pending_amount, amount_to_pay):
+            return no_discount
+        return move_lines, epd_move_lines
+
+    def _apply_grouped_early_payment_discount(
+        self, data, move_lines, epd_move_lines, reconcile_auxiliary_id
+    ):
+        """Replace the counterparts of the journal items with their full residual
+        amount and add the early payment discount lines of the eligible ones.
+        """
+        new_data = [
+            line
+            for line in data
+            if not self._is_early_payment_discount_line_data(line, move_lines.ids)
+        ]
+        for move_line in move_lines:
+            reconcile_auxiliary_id, lines = self._get_reconcile_line(
+                move_line,
+                "other",
+                is_counterpart=True,
+                reconcile_auxiliary_id=reconcile_auxiliary_id,
+                move=True,
+            )
+            new_data += lines
+        reconcile_auxiliary_id, epd_data = (
+            self._get_early_payment_discount_reconcile_lines(
+                new_data, epd_move_lines, reconcile_auxiliary_id
+            )
+        )
+        for line in epd_data:
+            # The discount only applies with all the journal items of the payment
+            line["epd_counterpart_line_ids"] = move_lines.ids
+        return reconcile_auxiliary_id, new_data + epd_data
 
     def _recompute_suspense_line(self, data, reconcile_auxiliary_id, manual_reference):
         can_reconcile = True
