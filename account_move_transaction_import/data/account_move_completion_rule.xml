@@ -7,7 +7,7 @@
         <field
             name="name"
         >Match from line name (based on payment transaction reference)</field>
-        <field name="sequence">70</field>
+        <field name="sequence">80</field>
         <field name="function_to_call">get_from_name_and_payment_transaction</field>
     </record>
 </odoo>

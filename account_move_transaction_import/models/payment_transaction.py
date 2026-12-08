@@ -7,7 +7,7 @@ class PaymentTransaction(models.Model):
 
     payment_aml_ids = fields.One2many("account.move.line", "transaction_id")
 
-    def _create_payment(self, add_payment_vals=None):
-        if self.acquirer_id.payment_creation_mode == "statement_import":
+    def _create_payment(self, **extra_create_values):
+        if self.provider_id.payment_creation_mode == "statement_import":
             return
-        return super()._create_payment(add_payment_vals=add_payment_vals)
+        return super()._create_payment(**extra_create_values)

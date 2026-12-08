@@ -9,7 +9,7 @@ class AccountMoveCompletionRule(models.Model):
         selection_add=[
             (
                 "get_from_name_and_payment_transaction",
-                "From line name (based on payment transaction name)",
+                "From line name (based on payment transaction reference)",
             ),
         ]
     )
