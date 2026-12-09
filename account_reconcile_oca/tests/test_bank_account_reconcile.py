@@ -657,6 +657,32 @@ class TestReconciliationWidget(TestAccountReconciliationCommon):
             bank_stmt_line.move_id.line_ids.filtered(lambda r: r.tax_line_id == tax)
         )
 
+        tax_lines = bank_stmt_line.move_id.line_ids.filtered(
+            lambda line: line.tax_line_id == tax
+        )
+        with self.subTest(tax_type="sale"):
+            self.assertEqual(tax_lines.tax_repartition_line_id.document_type, "invoice")
+
+        # A payment uses the vendor bill repartition and a receipt uses the refund.
+        self.rule.line_ids.tax_ids = tax.copy(
+            {"name": "Purchase Tax", "type_tax_use": "purchase"}
+        )
+        for balance, document_type in ((121, "invoice"), (-600, "refund")):
+            with self.subTest(balance=balance):
+                lines = self.rule._get_write_off_move_lines_dict(
+                    balance, False, bank_stmt_line
+                )
+                repartitions = self.env["account.tax.repartition.line"].browse(
+                    [
+                        line["tax_repartition_line_id"]
+                        for line in lines
+                        if line.get("tax_repartition_line_id")
+                    ]
+                )
+                self.assertEqual(
+                    set(repartitions.mapped("document_type")), {document_type}
+                )
+
     @mute_logger("odoo.models.unlink")
     def test_reconcile_invoice_keep(self):
         """
