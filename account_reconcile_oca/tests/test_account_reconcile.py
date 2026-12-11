@@ -308,3 +308,64 @@ class TestReconciliationWidget(TestAccountReconciliationCommon):
         )
         self.assertTrue(reconcile_account)
         self.assertEqual(reconcile_account.partner_id, self.env.user.partner_id)
+
+    def test_reconcile_foreign_currency(self):
+        self.env["res.currency.rate"].create(
+            [
+                {
+                    "currency_id": self.currency_usd_id,
+                    "company_id": self.company.id,
+                    "name": "2023-10-01",
+                    "rate": 1.10,
+                },
+                {
+                    "currency_id": self.currency_usd_id,
+                    "company_id": self.company.id,
+                    "name": "2023-11-30",
+                    "rate": 1.20,
+                },
+            ]
+        )
+        payment = self.env["account.payment"].create(
+            {
+                "payment_type": "outbound",
+                "partner_type": "supplier",
+                "partner_id": self.partner_agrolait.id,
+                "amount": 10000.0,
+                "currency_id": self.currency_usd_id,
+                "journal_id": self.bank_journal_usd.id,
+                "date": "2023-10-01",
+            }
+        )
+        payment.action_post()
+        invoice = self._create_invoice(
+            move_type="in_invoice",
+            invoice_amount=10000.0,
+            currency_id=self.currency_usd_id,
+            date_invoice="2023-11-30",
+            auto_validate=True,
+        )
+        invoice_line = invoice.line_ids.filtered(
+            lambda r: r.account_id == self.account_rsa
+        )
+        payment_line = payment.move_id.line_ids.filtered(
+            lambda r: r.account_id == self.account_rsa
+        )
+        self.env.flush_all()
+        reconcile_account = self.env["account.account.reconcile"].search(
+            [
+                ("account_id", "=", self.account_rsa.id),
+                ("partner_id", "=", self.partner_agrolait.id),
+                ("currency_id", "=", self.currency_usd_id),
+            ]
+        )
+        self.assertTrue(reconcile_account)
+        with Form(reconcile_account) as f:
+            f.add_account_move_line_id = invoice_line
+            f.add_account_move_line_id = payment_line
+        lines = reconcile_account.reconcile_data_info["data"]
+        self.assertEqual(len(lines), 2)
+        self.assertAlmostEqual(lines[0]["currency_amount"], 10000.0, places=2)
+        self.assertAlmostEqual(lines[0]["debit"], 8333.33, places=2)
+        self.assertAlmostEqual(lines[1]["currency_amount"], -10000.0, places=2)
+        self.assertAlmostEqual(lines[1]["credit"], 9090.91, places=2)
