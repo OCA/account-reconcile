@@ -750,6 +750,51 @@ class TestReconciliationWidget(TestAccountReconciliationCommon):
         self.assertTrue(reconcile_move.reversal_move_ids)
         self.assertFalse(bank_stmt_line.is_reconciled)
 
+    def test_auto_reconcile_keep_unreconcile(self):
+        """
+        A line reconciled automatically in keep mode must be unreconciled in
+        keep mode too: the original lines stay and the reconciliation entry is
+        reversed.
+        """
+        self.bank_journal_euro.reconcile_mode = "keep"
+        suspense_account = self.bank_journal_euro.suspense_account_id
+        suspense_account.reconcile = True
+        self.env["account.reconcile.model"].create(
+            {
+                "name": "write-off model suggestion",
+                "rule_type": "writeoff_suggestion",
+                "match_label": "contains",
+                "match_label_param": "DEMO WRITEOFF",
+                "auto_reconcile": True,
+                "line_ids": [
+                    Command.create({"account_id": self.current_assets_account.id})
+                ],
+            }
+        )
+        bank_stmt_line = self.acc_bank_stmt_line_model.create(
+            {
+                "name": "DEMO WRITEOFF",
+                "payment_ref": "DEMO WRITEOFF",
+                "journal_id": self.bank_journal_euro.id,
+                "amount": 100,
+                "date": time.strftime("%Y-07-15"),
+            }
+        )
+        self.assertTrue(bank_stmt_line.is_reconciled)
+        suspense_line = bank_stmt_line.line_ids.filtered(
+            lambda line: line.account_id == suspense_account
+        )
+        reconcile_move = (
+            bank_stmt_line.line_ids._all_reconciled_lines()
+            .filtered(lambda line: line.move_id != bank_stmt_line.move_id)
+            .move_id
+        )
+        self.assertEqual(len(reconcile_move), 1)
+        bank_stmt_line.unreconcile_bank_line()
+        self.assertTrue(reconcile_move.reversal_move_ids)
+        self.assertIn(suspense_line, bank_stmt_line.line_ids)
+        self.assertFalse(bank_stmt_line.is_reconciled)
+
     @mute_logger("odoo.models.unlink")
     def test_reconcile_model_with_foreign_currency(self):
         """
