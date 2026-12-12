@@ -24,7 +24,8 @@ class AccountBankStatement(models.Model):
             "account_reconcile_oca.action_bank_statement_line_reconcile"
         )
         action["domain"] = [("statement_id", "=", self.id)]
-        action["context"] = safe_eval(
-            action["context"], {"active_id": self.env.context.get("active_id")}
-        )
+        journal_id = self.journal_id.id
+        if not journal_id and self.env.context.get("active_model") == "account.journal":
+            journal_id = self.env.context.get("active_id")
+        action["context"] = safe_eval(action["context"], {"active_id": journal_id})
         return action
