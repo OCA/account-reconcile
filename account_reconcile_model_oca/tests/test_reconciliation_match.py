@@ -906,7 +906,7 @@ class TestReconciliationMatchingRules(AccountTestInvoicingCommon):
                         {
                             "amount": 100,
                             "force_tax_included": False,
-                            "tax_ids": [(6, 0, self.tax12.ids)],
+                            "tax_ids": [Command.set((self.tax21 + self.tax12).ids)],
                             "account_id": self.current_assets_account.id,
                         },
                     ),
@@ -945,6 +945,10 @@ class TestReconciliationMatchingRules(AccountTestInvoicingCommon):
                 ]
             )
             self.assertEqual(set(repartitions.mapped("document_type")), {document_type})
+            self.assertCountEqual(
+                [repartition.tax_id.id for repartition in repartitions],
+                [self.tax21.id, self.tax21.id, self.tax12.id],
+            )
 
     def test_auto_reconcile_with_tax_fpos(self):
         """Test the fiscal positions are applied by reconcile models when using taxes"""
