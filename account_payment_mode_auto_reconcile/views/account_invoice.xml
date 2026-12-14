@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="view_move_form_inherit" model="ir.ui.view">
+        <field name="name">account_payment_mode_auto_reconcile.view_move_form</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account_payment_mode.view_move_form" />
+        <field name="arch" type="xml">
+            <!-- editable until settled, so a mode change can reconcile or undo automatic credits -->
+            <field name="payment_mode_id" position="attributes">
+                <attribute
+                    name="readonly"
+                >state not in ['draft', 'posted'] or payment_state not in ['not_paid', 'partial']</attribute>
+            </field>
+            <field name="payment_mode_id" position="before">
+                <field name="display_payment_mode_warning" invisible="True" />
+            </field>
+            <field name="payment_mode_id" position="after">
+                <label for="payment_mode_warning" invisible="True" />
+                <div
+                    colspan="2"
+                    style="padding-top:0px; padding-left:0px"
+                    class="alert oe_edit_only"
+                    invisible="not display_payment_mode_warning"
+                    role="alert"
+                >
+                    <field name="payment_mode_warning" nolabel="1" />
+                </div>
+            </field>
+        </field>
+    </record>
+</odoo>
