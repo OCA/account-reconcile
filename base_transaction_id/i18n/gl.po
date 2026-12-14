@@ -8,7 +8,7 @@ msgstr ""
 "Project-Id-Version: bank-statement-reconcile (9.0)\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2016-12-24 00:39+0000\n"
-"PO-Revision-Date: 2026-05-23 04:19+0000\n"
+"PO-Revision-Date: 2026-12-14 16:22+0000\n"
 "Last-Translator: Pablo Castelo <pablocv@gmx.es>\n"
 "Language-Team: Galician (http://www.transifex.com/oca/OCA-bank-statement-"
 "reconcile-9-0/language/gl/)\n"
@@ -17,12 +17,13 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 5.15.2\n"
+"X-Generator: Weblate 2026.11.2\n"
 
 #. module: base_transaction_id
 #: model:ir.model,name:base_transaction_id.model_account_move
+#, fuzzy
 msgid "Journal Entry"
-msgstr "Entrada de diario"
+msgstr "Asento contable"
 
 #. module: base_transaction_id
 #: model:ir.model,name:base_transaction_id.model_sale_order
@@ -41,13 +42,15 @@ msgstr "ID da transacción"
 #: model:ir.model.fields,help:base_transaction_id.field_account_bank_statement_line__transaction_id
 #: model:ir.model.fields,help:base_transaction_id.field_account_move__transaction_id
 #: model:ir.model.fields,help:base_transaction_id.field_account_payment__transaction_id
+#, fuzzy
 msgid "Transaction ID from the financial institute"
-msgstr "Ide da transacción da institución financeira"
+msgstr "ID da transacción da institución financeira"
 
 #. module: base_transaction_id
 #: model:ir.model.fields,help:base_transaction_id.field_sale_order__transaction_id
+#, fuzzy
 msgid "Transaction id from the financial institute"
-msgstr "Ide da transacción da institución financeira"
+msgstr "ID da transacción da institución financeira"
 
 #~ msgid "Invoice"
 #~ msgstr "Factura"
