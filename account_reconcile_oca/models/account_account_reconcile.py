@@ -42,21 +42,8 @@ class AccountAccountReconcile(models.Model):
             if account_account_name_field.translate
             else "a.name"
         )
-        return f"""
-            SELECT
-                min(aml.id) as id,
-                MAX({account_name}) as name,
-                CASE
-                    WHEN a.account_type in ('asset_receivable', 'liability_payable')
-                        THEN aml.partner_id
-                    ELSE NULL
-                    END as partner_id,
-                a.id as account_id,
-                FALSE as is_reconciled,
-                aml.currency_id as currency_id,
-                am.company_id,
-                null as foreign_currency_id,
-                (
+        # Pending while there is residual on both sides left to match
+        pending = """(
                     SUM(
                         CASE WHEN aml.amount_residual > 0
                         THEN aml.amount_residual
@@ -67,7 +54,22 @@ class AccountAccountReconcile(models.Model):
                         THEN -aml.amount_residual
                         ELSE 0 END
                     ) > 0
-                ) as active
+                )"""
+        return f"""
+            SELECT
+                min(aml.id) as id,
+                MAX({account_name}) as name,
+                CASE
+                    WHEN a.account_type in ('asset_receivable', 'liability_payable')
+                        THEN aml.partner_id
+                    ELSE NULL
+                    END as partner_id,
+                a.id as account_id,
+                NOT {pending} as is_reconciled,
+                aml.currency_id as currency_id,
+                am.company_id,
+                null as foreign_currency_id,
+                {pending} as active
         """
 
     def _from(self):
