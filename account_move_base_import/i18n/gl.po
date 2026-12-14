@@ -9,83 +9,100 @@ msgstr ""
 "Project-Id-Version: Odoo Server 10.0\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2017-03-24 03:37+0000\n"
-"PO-Revision-Date: 2017-03-24 03:37+0000\n"
-"Last-Translator: OCA Transbot <transbot@odoo-community.org>, 2017\n"
+"PO-Revision-Date: 2026-12-14 17:46+0000\n"
+"Last-Translator: Pablo Castelo <pablocv@gmx.es>\n"
 "Language-Team: Galician (https://www.transifex.com/oca/teams/23907/gl/)\n"
 "Language: gl\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
-"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+"X-Generator: Weblate 2026.11.2\n"
 
 #. module: account_move_base_import
 #. odoo-python
 #: code:addons/account_move_base_import/models/account_move.py:0
+#, fuzzy
 msgid ""
 "%(completion_date)s Account Move %(move_name)s has %(num_imported)s/"
 "%(number_line)s lines completed by %(user_name)s \n"
 "%(error_msg)s\n"
 "%(log)s\n"
 msgstr ""
+"%(completion_date)s Asento %(move_name)s ten %(num_imported)s/%(number_line)"
+"s liñas completadas por %(user_name)s \n"
+"%(error_msg)s\n"
+"%(log)s\n"
 
 #. module: account_move_base_import
 #: model:ir.model,name:account_move_base_import.model_account_move_completion_rule
+#, fuzzy
 msgid "Account move completion method"
-msgstr ""
+msgstr "Método de finalización do movemento de conta"
 
 #. module: account_move_base_import
 #: model_terms:ir.ui.view,arch_db:account_move_base_import.view_account_move_filter
+#, fuzzy
 msgid "Account move that should be completed manually"
-msgstr ""
+msgstr "Movemento de conta que debe completarse manualmente"
 
 #. module: account_move_base_import
 #: model:ir.model.fields,field_description:account_move_base_import.field_account_journal__message_needaction
 #: model:ir.model.fields,field_description:account_move_base_import.field_account_move__message_needaction
+#, fuzzy
 msgid "Action Needed"
-msgstr ""
+msgstr "Acción necesaria"
 
 #. module: account_move_base_import
 #: model:ir.model.fields,field_description:account_move_base_import.field_account_journal__message_attachment_count
 #: model:ir.model.fields,field_description:account_move_base_import.field_account_move__message_attachment_count
+#, fuzzy
 msgid "Attachment Count"
-msgstr ""
+msgstr "Número de ficheiros adxuntos"
 
 #. module: account_move_base_import
 #: model_terms:ir.ui.view,arch_db:account_move_base_import.view_move_importer_form
+#, fuzzy
 msgid "Auto Completion"
-msgstr ""
+msgstr "Completado automático"
 
 #. module: account_move_base_import
 #: model:ir.model.fields,field_description:account_move_base_import.field_account_move_line__already_completed
+#, fuzzy
 msgid "Auto-Completed"
-msgstr ""
+msgstr "Completado automaticamente"
 
 #. module: account_move_base_import
 #: model_terms:ir.ui.view,arch_db:account_move_base_import.journal_importer_view_form
+#, fuzzy
 msgid "Auto-Completion Rules"
-msgstr ""
+msgstr "Regras de completado automático"
 
 #. module: account_move_base_import
 #: model_terms:ir.ui.view,arch_db:account_move_base_import.journal_importer_view_form
+#, fuzzy
 msgid "Auto-Completion related infos"
-msgstr ""
+msgstr "Información relacionada co completado automático"
 
 #. module: account_move_base_import
 #: model:ir.model.fields,field_description:account_move_base_import.field_account_journal__rule_ids
+#, fuzzy
 msgid "Auto-completion rules"
-msgstr ""
+msgstr "Regras de completado automático"
 
 #. module: account_move_base_import
 #: model:ir.model.fields,field_description:account_move_base_import.field_res_partner__bank_statement_label
 #: model:ir.model.fields,field_description:account_move_base_import.field_res_users__bank_statement_label
+#, fuzzy
 msgid "Bank Statement Label"
-msgstr ""
+msgstr "Etiqueta de extracto bancario"
 
 #. module: account_move_base_import
 #: model:ir.model.fields,field_description:account_move_base_import.field_account_journal__partner_id
 #: model:ir.model.fields,field_description:account_move_base_import.field_credit_statement_import__partner_id
+#, fuzzy
 msgid "Bank/Payment Office partner"
-msgstr ""
+msgstr "Empresa asociada"
 
 #. module: account_move_base_import
 #: model_terms:ir.ui.view,arch_db:account_move_base_import.move_importer_view
@@ -95,74 +112,92 @@ msgstr "Cancelar"
 #. module: account_move_base_import
 #: model:ir.model.fields,help:account_move_base_import.field_account_journal__receivable_account_id
 #: model:ir.model.fields,help:account_move_base_import.field_credit_statement_import__receivable_account_id
+#, fuzzy
 msgid ""
 "Choose a receivable/payable account to use as the default debit/credit "
 "account."
 msgstr ""
+"Escolla unha conta a cobrar/a pagar para utilizala como conta de débito/"
+"crédito predeterminada."
 
 #. module: account_move_base_import
 #: model:ir.model.fields,help:account_move_base_import.field_account_journal__commission_analytic_account_id
+#, fuzzy
 msgid ""
 "Choose an analytic account to be used on the commission line analytic "
 "distribution."
 msgstr ""
+"Escolla unha conta analítica para usar na distribución analítica da liña de "
+"comisión."
 
 #. module: account_move_base_import
 #: model:ir.model.fields,help:account_move_base_import.field_account_journal__import_type
+#, fuzzy
 msgid ""
 "Choose here the method by which you want to import account moves for this "
 "journal."
 msgstr ""
+"Escolla aquí o método polo que desexa importar os movementos da conta para "
+"este diario."
 
 #. module: account_move_base_import
 #. odoo-python
 #: code:addons/account_move_base_import/parser/file_parser.py:0
+#, fuzzy
 msgid "Column %(col)s not present in file"
-msgstr ""
+msgstr "A columna %(col)s non está presente no ficheiro"
 
 #. module: account_move_base_import
 #: model:ir.model.fields,field_description:account_move_base_import.field_account_journal__commission_analytic_account_id
+#, fuzzy
 msgid "Commission Analytic Account"
-msgstr ""
+msgstr "Conta analítica de comisións"
 
 #. module: account_move_base_import
 #: model:ir.model.fields,field_description:account_move_base_import.field_account_journal__commission_account_id
 #: model:ir.model.fields,field_description:account_move_base_import.field_credit_statement_import__commission_account_id
+#, fuzzy
 msgid "Commission account"
-msgstr ""
+msgstr "Conta da comisión"
 
 #. module: account_move_base_import
 #. odoo-python
 #: code:addons/account_move_base_import/models/account_journal.py:0
+#, fuzzy
 msgid "Commission amount should not be positive."
-msgstr ""
+msgstr "O importe da comisión non debe ser positivo."
 
 #. module: account_move_base_import
 #. odoo-python
 #: code:addons/account_move_base_import/models/account_journal.py:0
+#, fuzzy
 msgid "Commission line"
-msgstr ""
+msgstr "Liña da comisión"
 
 #. module: account_move_base_import
 #: model:ir.model.fields,field_description:account_move_base_import.field_account_bank_statement_line__completion_logs
 #: model:ir.model.fields,field_description:account_move_base_import.field_account_move__completion_logs
+#, fuzzy
 msgid "Completion Log"
-msgstr ""
+msgstr "Rexistro de finalización"
 
 #. module: account_move_base_import
 #: model_terms:ir.ui.view,arch_db:account_move_base_import.view_move_importer_form
+#, fuzzy
 msgid "Completion Logs"
-msgstr ""
+msgstr "Rexistros de finalización"
 
 #. module: account_move_base_import
 #: model:ir.model,name:account_move_base_import.model_res_partner
+#, fuzzy
 msgid "Contact"
-msgstr ""
+msgstr "Contacto"
 
 #. module: account_move_base_import
 #: model:ir.model.fields,field_description:account_move_base_import.field_account_journal__create_counterpart
+#, fuzzy
 msgid "Create Counterpart"
-msgstr ""
+msgstr "Crear contrapartida"
 
 #. module: account_move_base_import
 #: model:ir.model.fields,field_description:account_move_base_import.field_account_move_completion_rule__create_uid
@@ -179,6 +214,7 @@ msgstr "Creado en"
 #. module: account_move_base_import
 #. odoo-python
 #: code:addons/account_move_base_import/parser/file_parser.py:0
+#, fuzzy
 msgid ""
 "Date format is not valid. It should be YYYY-MM-DD for column: %(rule)s "
 "value: %(line_value)s \n"
@@ -188,10 +224,18 @@ msgid ""
 " \n"
 " Detail: %(error)s"
 msgstr ""
+"O formato non é válido. Debería ser AAAA-MM-DD para a columna: %(rule)s "
+"valor: %(line_value)s \n"
+" \n"
+" \n"
+" Por favor, comprobe a liña con referencia: %(ref_value)s \n"
+" \n"
+" Detalle: %(error)s"
 
 #. module: account_move_base_import
 #. odoo-python
 #: code:addons/account_move_base_import/parser/file_parser.py:0
+#, fuzzy
 msgid ""
 "Date format is not valid. Please modify the cell formatting to date format "
 "for column: %(rule)s value: %(line_value)s\n"
@@ -199,70 +243,90 @@ msgid ""
 " \n"
 " Detail: %(error)s"
 msgstr ""
+"O formato de data non é válido. Modifique o formato da cela ao formato de "
+"data para a columna: %(rule)s valor: %(line_value)s\n"
+" Por favor, comprobe a liña con referencia: %(value_ref)s\n"
+" \n"
+" Detalle: %(error)s"
 
 #. module: account_move_base_import
 #: model:ir.model.fields,field_description:account_move_base_import.field_account_move_completion_rule__display_name
 #: model:ir.model.fields,field_description:account_move_base_import.field_credit_statement_import__display_name
+#, fuzzy
 msgid "Display Name"
-msgstr ""
+msgstr "Nome para mostrar"
 
 #. module: account_move_base_import
 #: model:ir.model.fields,help:account_move_base_import.field_res_partner__bank_statement_label
 #: model:ir.model.fields,help:account_move_base_import.field_res_users__bank_statement_label
+#, fuzzy
 msgid ""
 "Enter the various label found on your bank statement separated by a ; If one "
 "of this label is include in the bank statement line, the partner will be "
 "automatically filled (as long as you use this method/rules in your statement "
 "profile)."
 msgstr ""
+"Introduza as distintas etiquetas que aparecen no seu extracto bancario "
+"separadas por un ; Se se inclúe unha destas etiquetas na liña do extracto "
+"bancario, a empresa encherase automaticamente (sempre que se utilice este "
+"método/regras no perfil do extracto)."
 
 #. module: account_move_base_import
 #: model:ir.model.fields,field_description:account_move_base_import.field_credit_statement_import__file_name
+#, fuzzy
 msgid "File Name"
-msgstr ""
+msgstr "Nome do ficheiro"
 
 #. module: account_move_base_import
 #: model:ir.model.fields,field_description:account_move_base_import.field_account_journal__message_follower_ids
 #: model:ir.model.fields,field_description:account_move_base_import.field_account_move__message_follower_ids
+#, fuzzy
 msgid "Followers"
-msgstr ""
+msgstr "Seguidores"
 
 #. module: account_move_base_import
 #: model:ir.model.fields,field_description:account_move_base_import.field_account_journal__message_partner_ids
 #: model:ir.model.fields,field_description:account_move_base_import.field_account_move__message_partner_ids
+#, fuzzy
 msgid "Followers (Partners)"
-msgstr ""
+msgstr "Seguidores (Contactos)"
 
 #. module: account_move_base_import
 #: model:ir.model.fields.selection,name:account_move_base_import.selection__account_move_completion_rule__function_to_call__get_from_name_and_invoice
+#, fuzzy
 msgid "From line name (based on customer invoice number)"
-msgstr ""
+msgstr "Desde o nome da liña (segundo o número de factura do cliente)"
 
 #. module: account_move_base_import
 #: model:ir.model.fields.selection,name:account_move_base_import.selection__account_move_completion_rule__function_to_call__get_from_name_and_partner_field
+#, fuzzy
 msgid "From line name (based on partner field)"
-msgstr ""
+msgstr "Desde o nome da liña (baseado no campo das empresas)"
 
 #. module: account_move_base_import
 #: model:ir.model.fields.selection,name:account_move_base_import.selection__account_move_completion_rule__function_to_call__get_from_name_and_partner_name
+#, fuzzy
 msgid "From line name (based on partner name)"
-msgstr ""
+msgstr "Desde o nome da liña (baseado no nome da empresa)"
 
 #. module: account_move_base_import
 #: model:ir.model.fields.selection,name:account_move_base_import.selection__account_move_completion_rule__function_to_call__get_from_name_and_supplier_invoice
+#, fuzzy
 msgid "From line name (based on supplier invoice number)"
-msgstr ""
+msgstr "Desde o nome da liña (baseado no número de factura do provedor)"
 
 #. module: account_move_base_import
 #: model:ir.model.fields.selection,name:account_move_base_import.selection__account_journal__import_type__generic_csvxls_so
+#, fuzzy
 msgid "Generic .csv/.xls based on SO Name"
-msgstr ""
+msgstr "Xenérico .csv/.xls baseado no nome SO"
 
 #. module: account_move_base_import
 #: model:ir.model.fields,field_description:account_move_base_import.field_account_journal__has_message
 #: model:ir.model.fields,field_description:account_move_base_import.field_account_move__has_message
+#, fuzzy
 msgid "Has Message"
-msgstr ""
+msgstr "Ten unha mensaxe"
 
 #. module: account_move_base_import
 #: model:ir.model.fields,field_description:account_move_base_import.field_account_move_completion_rule__id
@@ -273,111 +337,131 @@ msgstr "ID"
 #. module: account_move_base_import
 #: model:ir.model.fields,help:account_move_base_import.field_account_journal__message_needaction
 #: model:ir.model.fields,help:account_move_base_import.field_account_move__message_needaction
+#, fuzzy
 msgid "If checked, new messages require your attention."
-msgstr ""
+msgstr "Se está marcada, hai novas mensaxes que requiren a súa atención."
 
 #. module: account_move_base_import
 #: model:ir.model.fields,help:account_move_base_import.field_account_journal__message_has_error
 #: model:ir.model.fields,help:account_move_base_import.field_account_move__message_has_error
+#, fuzzy
 msgid "If checked, some messages have a delivery error."
-msgstr ""
+msgstr "Se está marcada, algunhas mensaxes teñen erro de envío."
 
 #. module: account_move_base_import
 #: model:ir.actions.act_window,name:account_move_base_import.move_importer_action
 #: model:ir.ui.menu,name:account_move_base_import.move_importer_menu
+#, fuzzy
 msgid "Import Batch File"
-msgstr ""
+msgstr "Importar ficheiro por lotes"
 
 #. module: account_move_base_import
 #: model:ir.model,name:account_move_base_import.model_credit_statement_import
+#, fuzzy
 msgid "Import Batch File wizard"
-msgstr ""
+msgstr "Asistente de importación de ficheiros por lotes"
 
 #. module: account_move_base_import
 #: model_terms:ir.ui.view,arch_db:account_move_base_import.move_importer_view
+#, fuzzy
 msgid "Import Parameters Summary"
-msgstr ""
+msgstr "Resumo de parámetros de importación"
 
 #. module: account_move_base_import
 #: model_terms:ir.ui.view,arch_db:account_move_base_import.journal_importer_view_form
+#, fuzzy
 msgid "Import batch file"
-msgstr ""
+msgstr "Importar ficheiro por lotes"
 
 #. module: account_move_base_import
 #: model:ir.model.fields,field_description:account_move_base_import.field_credit_statement_import__journal_id
+#, fuzzy
 msgid "Import configuration parameter"
-msgstr ""
+msgstr "Parámetros de configuración da importación"
 
 #. module: account_move_base_import
 #: model_terms:ir.ui.view,arch_db:account_move_base_import.move_importer_view
+#, fuzzy
 msgid "Import file"
-msgstr ""
+msgstr "Importar ficheiro"
 
 #. module: account_move_base_import
 #: model_terms:ir.ui.view,arch_db:account_move_base_import.move_importer_view
+#, fuzzy
 msgid "Import move"
-msgstr ""
+msgstr "Importar o movemento"
 
 #. module: account_move_base_import
 #: model_terms:ir.ui.view,arch_db:account_move_base_import.journal_importer_view_form
+#, fuzzy
 msgid "Import related infos"
-msgstr ""
+msgstr "Importar información relacionada"
 
 #. module: account_move_base_import
 #. odoo-python
 #: code:addons/account_move_base_import/parser/file_parser.py:0
+#, fuzzy
 msgid "Invalid file type %(ftype)s. Please use csv, xls or xlsx"
-msgstr ""
+msgstr "Tipo de ficheiro non válido %(ftype)s. Por favor, use csv, xls ou xlsx"
 
 #. module: account_move_base_import
 #. odoo-python
 #: code:addons/account_move_base_import/models/account_move.py:0
+#, fuzzy
 msgid "Invalid invoice type for completion: %(inv_type)s"
-msgstr ""
+msgstr "Tipo de factura non válido para completar: %(inv_type)s"
 
 #. module: account_move_base_import
 #. odoo-python
 #: code:addons/account_move_base_import/models/account_move.py:0
+#, fuzzy
 msgid "Invalid invoice type for completion: %(invoice_type)s"
-msgstr ""
+msgstr "Tipo de factura non válido para completar: %(invoice_type)s"
 
 #. module: account_move_base_import
 #: model:ir.model.fields,field_description:account_move_base_import.field_account_journal__message_is_follower
 #: model:ir.model.fields,field_description:account_move_base_import.field_account_move__message_is_follower
+#, fuzzy
 msgid "Is Follower"
-msgstr ""
+msgstr "É seguidor"
 
 #. module: account_move_base_import
 #: model:ir.model,name:account_move_base_import.model_account_journal
+#, fuzzy
 msgid "Journal"
-msgstr ""
+msgstr "Diario"
 
 #. module: account_move_base_import
 #: model:ir.model,name:account_move_base_import.model_account_move
+#, fuzzy
 msgid "Journal Entry"
-msgstr ""
+msgstr "Asento contable"
 
 #. module: account_move_base_import
 #: model:ir.model,name:account_move_base_import.model_account_move_line
+#, fuzzy
 msgid "Journal Item"
-msgstr ""
+msgstr "Apunte contable"
 
 #. module: account_move_base_import
 #: model:ir.model.fields,field_description:account_move_base_import.field_account_bank_statement_line__used_for_completion
 #: model:ir.model.fields,field_description:account_move_base_import.field_account_journal__used_for_completion
 #: model:ir.model.fields,field_description:account_move_base_import.field_account_move__used_for_completion
+#, fuzzy
 msgid "Journal used for completion"
-msgstr ""
+msgstr "Diario utilizado para completar"
 
 #. module: account_move_base_import
 #: model:ir.model.fields,field_description:account_move_base_import.field_account_journal__used_for_import
+#, fuzzy
 msgid "Journal used for import"
-msgstr ""
+msgstr "Diario utilizado para a importación"
 
 #. module: account_move_base_import
 #: model:ir.model.fields,field_description:account_move_base_import.field_account_journal__last_import_date
+#, fuzzy
 msgid "Last Import Date"
-msgstr ""
+msgstr "Última data de importación"
 
 #. module: account_move_base_import
 #: model:ir.model.fields,field_description:account_move_base_import.field_account_move_completion_rule__write_uid
@@ -393,262 +477,331 @@ msgstr "Última actualización en"
 
 #. module: account_move_base_import
 #: model:ir.model.fields,field_description:account_move_base_import.field_account_journal__launch_import_completion
+#, fuzzy
 msgid "Launch completion after import"
-msgstr ""
+msgstr "Lanzar o completado despois da importación"
 
 #. module: account_move_base_import
 #. odoo-python
 #: code:addons/account_move_base_import/models/account_move.py:0
+#, fuzzy
 msgid ""
 "Line named \"%(line)s\" was matched by more than one partner while looking "
 "on partner by name"
 msgstr ""
+"A liña chamada \"%(line)s\" asociouse con máis dun socio ao buscar por nome "
+"de socio"
 
 #. module: account_move_base_import
 #. odoo-python
 #: code:addons/account_move_base_import/models/account_move.py:0
+#, fuzzy
 msgid ""
 "Line named \"%(line_name)s\" was matched by more than one partner while "
 "looking on %(inv_type)s invoices"
 msgstr ""
+"A liña chamada \"%(line_name)s\" conciliouse con máis dun socio ao consultar "
+"as facturas de %(inv_type)s"
 
 #. module: account_move_base_import
 #. odoo-python
 #: code:addons/account_move_base_import/models/account_move.py:0
+#, fuzzy
 msgid ""
 "Line named \"%(line_name)s\" was matched by more than one partner while "
 "looking on partner label: %(partner_labels)s"
 msgstr ""
+"A liña denominada \"%(line_name)s\" conciliouse con máis dun socio ao "
+"consultar a etiqueta do socio: %(partner_labels)s"
 
 #. module: account_move_base_import
 #: model:ir.model.fields,help:account_move_base_import.field_account_move_completion_rule__sequence
+#, fuzzy
 msgid "Lower means parsed first."
-msgstr ""
+msgstr "Máis baixo significa que se analizou primeiro."
 
 #. module: account_move_base_import
 #: model:ir.model.fields,field_description:account_move_base_import.field_account_journal__message_has_error
 #: model:ir.model.fields,field_description:account_move_base_import.field_account_move__message_has_error
+#, fuzzy
 msgid "Message Delivery error"
-msgstr ""
+msgstr "Erro de envío de mensaxe"
 
 #. module: account_move_base_import
 #: model:ir.model.fields,field_description:account_move_base_import.field_account_journal__message_ids
 #: model:ir.model.fields,field_description:account_move_base_import.field_account_move__message_ids
+#, fuzzy
 msgid "Messages"
-msgstr ""
+msgstr "Mensaxes"
 
 #. module: account_move_base_import
 #: model:ir.model.fields,field_description:account_move_base_import.field_account_move_completion_rule__function_to_call
+#, fuzzy
 msgid "Method"
-msgstr ""
+msgstr "Método"
 
 #. module: account_move_base_import
 #. odoo-python
 #: code:addons/account_move_base_import/models/account_journal.py:0
+#, fuzzy
 msgid ""
 "Missing column! Column %(column)s you try to import is not present in the "
 "move line!"
 msgstr ""
+"Falta unha columna! A columna %(column)s que intenta importar non está "
+"presente na liña do movemento!"
 
 #. module: account_move_base_import
 #. odoo-python
 #: code:addons/account_move_base_import/models/account_journal.py:0
+#, fuzzy
 msgid "Move %(move_name)s have been imported with %(num_lines)s lines."
-msgstr ""
+msgstr "O asento %(move_name)s importouse con %(num_lines)s liñas."
 
 #. module: account_move_base_import
 #: model:ir.ui.menu,name:account_move_base_import.menu_action_move_completion_rule_list_menu
 #: model_terms:ir.ui.view,arch_db:account_move_base_import.move_completion_rule_view_form
+#, fuzzy
 msgid "Move Completion Rule"
-msgstr ""
+msgstr "Regra de finalización de movementos"
 
 #. module: account_move_base_import
 #: model:ir.actions.act_window,name:account_move_base_import.action_move_completion_rule_list
+#, fuzzy
 msgid "Move Completion Rules"
-msgstr ""
+msgstr "Regras de finalización de movementos"
 
 #. module: account_move_base_import
 #: model:ir.model.fields,field_description:account_move_base_import.field_account_move_completion_rule__name
+#, fuzzy
 msgid "Name"
-msgstr ""
+msgstr "Nome"
 
 #. module: account_move_base_import
 #. odoo-python
 #: code:addons/account_move_base_import/parser/parser.py:0
+#, fuzzy
 msgid "No buffer file given."
-msgstr ""
+msgstr "Non se proporcionou ningún ficheiro de búfer."
 
 #. module: account_move_base_import
 #. odoo-python
 #: code:addons/account_move_base_import/models/account_journal.py:0
+#, fuzzy
 msgid "No commission account is set on the journal."
-msgstr ""
+msgstr "Non se estableceu ningunha conta de comisións no diario."
 
 #. module: account_move_base_import
 #. odoo-python
 #: code:addons/account_move_base_import/models/account_journal.py:0
+#, fuzzy
 msgid "Nothing to import: The file is empty"
-msgstr ""
+msgstr "Non hai nada que importar: O ficheiro está baleiro"
 
 #. module: account_move_base_import
 #: model:ir.model.fields,field_description:account_move_base_import.field_account_journal__message_needaction_counter
 #: model:ir.model.fields,field_description:account_move_base_import.field_account_move__message_needaction_counter
+#, fuzzy
 msgid "Number of Actions"
-msgstr ""
+msgstr "Número de accións"
 
 #. module: account_move_base_import
 #: model:ir.model.fields,field_description:account_move_base_import.field_account_journal__message_has_error_counter
 #: model:ir.model.fields,field_description:account_move_base_import.field_account_move__message_has_error_counter
+#, fuzzy
 msgid "Number of errors"
-msgstr ""
+msgstr "Número de erros"
 
 #. module: account_move_base_import
 #: model:ir.model.fields,help:account_move_base_import.field_account_journal__message_needaction_counter
 #: model:ir.model.fields,help:account_move_base_import.field_account_move__message_needaction_counter
+#, fuzzy
 msgid "Number of messages requiring action"
-msgstr ""
+msgstr "Número de mensaxes que requiren unha acción"
 
 #. module: account_move_base_import
 #: model:ir.model.fields,help:account_move_base_import.field_account_journal__message_has_error_counter
 #: model:ir.model.fields,help:account_move_base_import.field_account_move__message_has_error_counter
+#, fuzzy
 msgid "Number of messages with delivery error"
-msgstr ""
+msgstr "Número de mensaxes con erro de envío"
 
 #. module: account_move_base_import
 #: model:ir.model.fields,field_description:account_move_base_import.field_account_bank_statement_line__import_partner_id
 #: model:ir.model.fields,field_description:account_move_base_import.field_account_move__import_partner_id
+#, fuzzy
 msgid "Partner from import"
-msgstr ""
+msgstr "Socio da importación"
 
 #. module: account_move_base_import
 #. odoo-python
 #: code:addons/account_move_base_import/wizard/import_statement.py:0
+#, fuzzy
 msgid "Please use a file with an extension"
-msgstr ""
+msgstr "Por favor, utilice un ficheiro cunha extensión"
 
 #. module: account_move_base_import
 #: model:ir.model.fields,help:account_move_base_import.field_account_journal__partner_id
 #: model:ir.model.fields,help:account_move_base_import.field_credit_statement_import__partner_id
+#, fuzzy
 msgid ""
 "Put a partner if you want to have it on the commission move (and optionaly "
 "on the counterpart of the intermediate/banking move if you tick the "
 "corresponding checkbox)."
 msgstr ""
+"Poña unha empresa se quere telo no asento de comisión (e opcionalmente na "
+"contrapartida do asento ou do movemento bancario intermedio se marca a "
+"casilla correspondente)."
 
 #. module: account_move_base_import
 #: model:ir.model.fields,field_description:account_move_base_import.field_account_journal__receivable_account_id
 #: model:ir.model.fields,field_description:account_move_base_import.field_credit_statement_import__receivable_account_id
+#, fuzzy
 msgid "Receivable/Payable Account"
-msgstr ""
+msgstr "Conta de cobro/pagamento"
 
 #. module: account_move_base_import
 #: model_terms:ir.ui.view,arch_db:account_move_base_import.move_completion_rule_view_form
+#, fuzzy
 msgid "Related Profiles"
-msgstr ""
+msgstr "Perfís relacionados"
 
 #. module: account_move_base_import
 #: model:ir.model.fields,field_description:account_move_base_import.field_account_move_completion_rule__journal_ids
+#, fuzzy
 msgid "Related journals"
-msgstr ""
+msgstr "Diarios relacionados"
 
 #. module: account_move_base_import
 #: model:ir.model.fields,field_description:account_move_base_import.field_account_move_completion_rule__sequence
+#, fuzzy
 msgid "Sequence"
-msgstr ""
+msgstr "Secuencia"
 
 #. module: account_move_base_import
 #: model:ir.model.fields,field_description:account_move_base_import.field_account_journal__split_counterpart
+#, fuzzy
 msgid "Split Counterpart"
-msgstr ""
+msgstr "Contrapartida dividida"
 
 #. module: account_move_base_import
 #. odoo-python
 #: code:addons/account_move_base_import/models/account_move.py:0
+#, fuzzy
 msgid ""
 "Statement ID %(move_name)s auto-completed for %(num_imported)s/"
 "%(number_line)s lines completed"
 msgstr ""
+"ID de extracto %(move_name)s completado automaticamente para %(num_imported)"
+"s/%(number_line)s liñas completadas"
 
 #. module: account_move_base_import
 #: model:ir.model.fields,field_description:account_move_base_import.field_credit_statement_import__input_statement
+#, fuzzy
 msgid "Statement file"
-msgstr ""
+msgstr "Ficheiro de extracto"
 
 #. module: account_move_base_import
 #. odoo-python
 #: code:addons/account_move_base_import/models/account_journal.py:0
+#, fuzzy
 msgid "Statement import error The statement cannot be created: %(statement)s"
 msgstr ""
+"Erro de importación do extracto. Non se pode crear o extracto: %(statement)s"
 
 #. module: account_move_base_import
 #: model:ir.model.fields,help:account_move_base_import.field_account_journal__create_counterpart
+#, fuzzy
 msgid "Tick that box to automatically create the move counterpart"
 msgstr ""
+"Marque esta casilla para crear automaticamente a contrapartida do movemento"
 
 #. module: account_move_base_import
 #: model:ir.model.fields,help:account_move_base_import.field_account_journal__launch_import_completion
+#, fuzzy
 msgid ""
 "Tick that box to automatically launch the completion on each imported file "
 "using this journal."
 msgstr ""
+"Marque esta casilla para executar automaticamente a finalización en cada "
+"ficheiro importado utilizando este diario."
 
 #. module: account_move_base_import
 #: model:ir.model.fields,help:account_move_base_import.field_account_journal__autovalidate_completed_move
+#, fuzzy
 msgid ""
 "Tick that box to automatically validate the journal entries after the "
 "completion"
 msgstr ""
+"Marque esa casilla para validar automaticamente os asentos despois de "
+"completalos"
 
 #. module: account_move_base_import
 #: model_terms:ir.ui.view,arch_db:account_move_base_import.view_account_move_filter
+#, fuzzy
 msgid "To Complete"
-msgstr ""
+msgstr "Para completar"
 
 #. module: account_move_base_import
 #: model:ir.model.fields,help:account_move_base_import.field_account_journal__split_counterpart
+#, fuzzy
 msgid ""
 "Two counterparts will be automatically created : one for the refunds and one "
 "for the payments"
 msgstr ""
+"Crearanse automaticamente dúas contrapartidas: unha para os reembolsos e "
+"outra para os pagamentos"
 
 #. module: account_move_base_import
 #: model:ir.model.fields,field_description:account_move_base_import.field_account_journal__import_type
+#, fuzzy
 msgid "Type of import"
-msgstr ""
+msgstr "Tipo de importación"
 
 #. module: account_move_base_import
 #: model:ir.model.fields,field_description:account_move_base_import.field_account_journal__autovalidate_completed_move
+#, fuzzy
 msgid "Validate fully completed moves"
-msgstr ""
+msgstr "Valida os asentos totalmente completados"
 
 #. module: account_move_base_import
 #. odoo-python
 #: code:addons/account_move_base_import/parser/file_parser.py:0
+#, fuzzy
 msgid ""
 "Value %(line_value)s of column %(rule)s is not valid.\n"
 " Please check the line with ref %(value_ref)s:\n"
 " \n"
 " Detail: %(error)s"
 msgstr ""
+"Valor %(line_value)s da columna %(rule)s non é válido.\n"
+" Revisa a liña coa referencia %(value_ref)s:\n"
+" \n"
+" Detalle: %(error)s"
 
 #. module: account_move_base_import
 #: model:ir.model.fields,field_description:account_move_base_import.field_account_journal__website_message_ids
 #: model:ir.model.fields,field_description:account_move_base_import.field_account_move__website_message_ids
+#, fuzzy
 msgid "Website Messages"
-msgstr ""
+msgstr "Mensaxes do sitio web"
 
 #. module: account_move_base_import
 #: model:ir.model.fields,help:account_move_base_import.field_account_journal__website_message_ids
 #: model:ir.model.fields,help:account_move_base_import.field_account_move__website_message_ids
+#, fuzzy
 msgid "Website communication history"
-msgstr ""
+msgstr "Historial de comunicación do sitio web"
 
 #. module: account_move_base_import
 #: model:ir.model.fields,help:account_move_base_import.field_account_move_line__already_completed
+#, fuzzy
 msgid ""
 "When this checkbox is ticked, the auto-completion process/button will ignore "
 "this line."
 msgstr ""
+"Cando esta caixa está marcada, o proceso/botón de completado automático "
+"ignorará esta liña."
 
 #~ msgid "Last Modified on"
 #~ msgstr "Última modificación"
