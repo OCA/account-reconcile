@@ -3,14 +3,14 @@
 {
     "name": "Account Payment Mode Auto Reconcile",
     "summary": "Reconcile outstanding credits according to payment mode",
-    "version": "16.0.1.0.0",
+    "version": "19.0.1.0.0",
     "category": "Banking addons",
     "website": "https://github.com/OCA/account-reconcile",
     "author": "Camptocamp, Odoo Community Association (OCA)",
     "license": "AGPL-3",
     "installable": True,
     "depends": [
-        "account_payment_partner",
+        "account_payment_mode",
     ],
     "data": [
         "views/account_invoice.xml",

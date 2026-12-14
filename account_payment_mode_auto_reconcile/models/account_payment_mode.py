@@ -4,7 +4,6 @@ from odoo import fields, models
 
 
 class AccountPaymentMode(models.Model):
-
     _inherit = "account.payment.mode"
 
     auto_reconcile_outstanding_credits = fields.Boolean(
