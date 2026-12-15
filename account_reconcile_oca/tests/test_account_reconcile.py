@@ -151,6 +151,8 @@ class TestReconciliationWidget(TestAccountReconciliationCommon):
                 lambda r: r.account_id == account
             )
         reconcile_account.reconcile()
+        reconcile_account.invalidate_recordset()
+        self.assertFalse(reconcile_account.is_reconciled)
         reconcile_account = self.env["account.account.reconcile"].search(
             [("account_id", "=", account.id)]
         )
@@ -163,6 +165,10 @@ class TestReconciliationWidget(TestAccountReconciliationCommon):
                 lambda r: r.account_id == account
             )
         reconcile_account.reconcile()
+        # The UI reloads the same record and refreshes the list only when
+        # is_reconciled becomes True
+        reconcile_account.invalidate_recordset()
+        self.assertTrue(reconcile_account.is_reconciled)
         reconcile_account = self.env["account.account.reconcile"].search(
             [("account_id", "=", account.id)]
         )
