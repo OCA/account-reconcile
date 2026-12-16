@@ -1,6 +1,16 @@
 import {ListController} from "@web/views/list/list_controller";
+import {useBus} from "@web/core/utils/hooks";
 
 export class ReconcileMoveLineController extends ListController {
+    setup() {
+        super.setup(...arguments);
+        // The buttons of the parent form (e.g. a partial reconciliation) can
+        // change the candidates without changing the domain. That reload is
+        // skipped by ReconcileMoveLineModel, so the form requests it explicitly.
+        useBus(this.props.parentRecord.model.bus, "RELOAD_RECONCILE_MOVE_LINES", () =>
+            this.model.load()
+        );
+    }
     async openRecord(record) {
         // Selecting a counterpart updates the parent record, which re-renders
         // the whole reconcile form and reloads this list. Keep the scroll

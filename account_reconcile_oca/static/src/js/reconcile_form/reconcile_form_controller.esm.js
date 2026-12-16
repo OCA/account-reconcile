@@ -33,6 +33,7 @@ export class ReconcileFormController extends FormController {
                 throw e;
             }
         }
+        this.model.bus.trigger("RELOAD_RECONCILE_MOVE_LINES");
         if (
             this.env.parentController &&
             (forceRefresh || (!is_reconciled && this.model.root.data.is_reconciled))
