@@ -66,15 +66,23 @@ class AccountBankStatementLine(models.Model):
             # Find a partner having a name contained inside the statement line values.
             # Take care a partner could contain some special characters in its name that
             # needs to be escaped.
+            # The STRPOS condition is a cheap prefilter: the regex can only match if
+            # the first word of the partner name occurs in the text. It avoids
+            # compiling one regex per partner, which is slow on large databases.
             sub_queries.append(
                 SQL(
                     rf"""
-                    {unaccent("%s")} ~* ('^' || (
+                    STRPOS(
+                        LOWER({unaccent("%s")}),
+                        LOWER(SUBSTRING({unaccent('partner.name')} FROM '\w{{3,}}'))
+                    ) > 0
+                    AND {unaccent("%s")} ~* ('^' || (
                         SELECT STRING_AGG(CONCAT('(?=.*\m', chunk[1], '\M)'), '')
                         FROM regexp_matches({unaccent('partner.name')}, '\w{{3,}}', 'g')
                         AS chunk
                     ))
                     """,
+                    text_value,
                     text_value,
                 )
             )
