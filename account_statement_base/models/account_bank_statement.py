@@ -1,8 +1,25 @@
-from odoo import models
+from odoo import api, models
 
 
 class AccountBankStatement(models.Model):
     _inherit = "account.bank.statement"
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        statements = super().create(vals_list)
+        # Odoo takes the journal of a statement from its lines, so a statement
+        # saved before its first line has no journal, and the lines added
+        # afterwards fall back to the first bank journal of the company, taking
+        # the statement with them. Give it the journal it is created with, or
+        # else the one it is created from.
+        default_journal_id = self.env.context.get("default_journal_id")
+        for statement, vals in zip(statements, vals_list, strict=False):
+            journal = self.env["account.journal"].browse(
+                vals.get("journal_id", default_journal_id)
+            )
+            if not statement.line_ids and journal.type in ("bank", "cash", "credit"):
+                statement.journal_id = journal
+        return statements
 
     def action_open_statement_lines(self):
         self.ensure_one()
