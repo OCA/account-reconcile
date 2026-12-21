@@ -6,6 +6,7 @@ import ast
 from operator import itemgetter
 
 from odoo import fields, models
+from odoo.fields import Command
 
 
 class MassReconcileBase(models.AbstractModel):
@@ -183,7 +184,10 @@ class MassReconcileBase(models.AbstractModel):
                 "date": lines.env.context.get("date_p") or fields.Date.today(),
                 "journal_id": journal.id,
                 "currency_id": currency.id,
-                "line_ids": [(0, 0, write_off_vals), (0, 0, counter_part)],
+                "line_ids": [
+                    Command.create(write_off_vals),
+                    Command.create(counter_part),
+                ],
             }
         )
         move.action_post()

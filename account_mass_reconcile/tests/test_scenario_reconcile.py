@@ -6,6 +6,7 @@ from datetime import timedelta
 
 import odoo.tests
 from odoo import fields
+from odoo.fields import Command
 
 from odoo.addons.account.tests.common import AccountTestInvoicingCommon
 
@@ -65,7 +66,9 @@ class TestScenarioReconcile(AccountTestInvoicingCommon):
             {
                 "name": "mass_reconcile_1",
                 "account_id": invoice.partner_id.property_account_receivable_id.id,
-                "reconcile_method": [(0, 0, {"name": "mass.reconcile.simple.partner"})],
+                "reconcile_method": [
+                    Command.create({"name": "mass.reconcile.simple.partner"})
+                ],
             }
         )
         # call the automatic reconciliation method
@@ -281,7 +284,9 @@ class TestScenarioReconcile(AccountTestInvoicingCommon):
             {
                 "name": "mass_reconcile_1",
                 "account_id": invoice.partner_id.property_account_receivable_id.id,
-                "reconcile_method": [(0, 0, {"name": "mass.reconcile.simple.partner"})],
+                "reconcile_method": [
+                    Command.create({"name": "mass.reconcile.simple.partner"})
+                ],
             }
         )
         # call the automatic reconciliation method
@@ -327,7 +332,7 @@ class TestScenarioReconcile(AccountTestInvoicingCommon):
             {
                 "name": "mass_reconcile_1",
                 "account_id": receivable_account_id,
-                "reconcile_method": [(0, 0, reconcile_method_vals)],
+                "reconcile_method": [Command.create(reconcile_method_vals)],
             }
         )
         mass_rec.run_reconcile()

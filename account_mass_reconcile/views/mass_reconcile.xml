@@ -6,7 +6,7 @@
         <field name="priority" eval="20" />
         <field name="model">account.mass.reconcile</field>
         <field name="arch" type="xml">
-            <form string="Automatic Mass Reconcile" version="7.0">
+            <form string="Automatic Mass Reconcile">
                 <header>
                     <button
                         name="run_reconcile"
@@ -15,7 +15,7 @@
                         type="object"
                     />
                     <button
-                        icon="fa-share"
+                        icon="share"
                         name="last_history_reconcile"
                         string="Display items reconciled on the last run"
                         type="object"
@@ -36,7 +36,7 @@
                             <group>
                                 <field name="unreconciled_count" />
                                 <button
-                                    icon="fa-share"
+                                    icon="share"
                                     class="oe_link"
                                     name="open_unreconcile"
                                     string="Go to unreconciled items"
@@ -54,7 +54,7 @@
                                 <list>
                                     <field name="date" />
                                     <button
-                                        icon="fa-share"
+                                        icon="share"
                                         name="open_reconcile"
                                         string="Go to reconciled items"
                                         type="object"
@@ -120,14 +120,14 @@ The lines should have the same partner, and the credit entry ref. is matched wit
                 <field name="company_id" groups="base.group_multi_company" />
                 <field name="unreconciled_count" />
                 <button
-                    icon="fa-cogs"
+                    icon="settings"
                     name="run_reconcile"
                     colspan="4"
                     string="Start Auto Reconcilation"
                     type="object"
                 />
                 <button
-                    icon="fa-share"
+                    icon="share"
                     name="last_history_reconcile"
                     colspan="2"
                     string="Display items reconciled on the last run"

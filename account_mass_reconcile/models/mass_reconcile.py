@@ -10,6 +10,7 @@ from psycopg2.extensions import AsIs
 
 from odoo import api, exceptions, fields, models, sql_db
 from odoo.exceptions import UserError
+from odoo.fields import Command
 
 _logger = logging.getLogger(__name__)
 
@@ -88,7 +89,6 @@ class AccountMassReconcileMethod(models.Model):
     )
     company_id = fields.Many2one(
         "res.company",
-        string="Company",
         related="task_id.company_id",
         store=True,
         readonly=True,
@@ -231,7 +231,7 @@ class AccountMassReconcile(models.Model):
                     {
                         "mass_reconcile_id": rec.id,
                         "date": fields.Datetime.now(),
-                        "reconcile_ids": [(4, rid) for rid in reconcile_ids],
+                        "reconcile_ids": [Command.link(rid) for rid in reconcile_ids],
                     }
                 )
             except Exception as e:
@@ -319,7 +319,7 @@ class AccountMassReconcile(models.Model):
             if reconcile.last_history.date:
                 return fields.Datetime.to_datetime(reconcile.last_history.date)
             else:
-                return datetime.min  # noqa: DTZ901
+                return datetime.min  # noqa: DTZ901 - compared with naive Datetime values
 
         reconciles = self.search([])  # pylint: disable=no-search-all
         assert reconciles.ids, "No mass reconcile available"

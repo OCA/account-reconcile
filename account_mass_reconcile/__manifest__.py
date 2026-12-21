@@ -10,8 +10,7 @@
     "website": "https://github.com/OCA/account-reconcile",
     "category": "Finance",
     "data": [
-        "security/ir_rule.xml",
-        "security/ir.model.access.csv",
+        "security/ir.access.csv",
         "views/mass_reconcile.xml",
         "views/mass_reconcile_history_view.xml",
         "views/res_config_view.xml",
