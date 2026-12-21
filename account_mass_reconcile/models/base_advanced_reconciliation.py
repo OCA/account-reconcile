@@ -23,7 +23,7 @@ class MassReconcileAdvanced(models.AbstractModel):
         where, params = self._where_query()
         where += " AND account_move_line.debit > 0 "
         where2, params2 = self._get_filter()
-        query = " ".join((select, sql_from, where, where2))
+        query = f"{select} {sql_from} {where} {where2}"
         self.env.cr.execute(query, params + params2)
         return self.env.cr.dictfetchall()
 
@@ -34,7 +34,7 @@ class MassReconcileAdvanced(models.AbstractModel):
         where, params = self._where_query()
         where += " AND account_move_line.credit > 0 "
         where2, params2 = self._get_filter()
-        query = " ".join((select, sql_from, where, where2))
+        query = f"{select} {sql_from} {where} {where2}"
         self.env.cr.execute(query, params + params2)
         return self.env.cr.dictfetchall()
 
@@ -131,9 +131,7 @@ class MassReconcileAdvanced(models.AbstractModel):
         if not (value and opposite_value):
             return False
 
-        if value == opposite_value:
-            return True
-        return False
+        return value == opposite_value
 
     @classmethod
     def _compare_matcher_values(cls, key, values, opposite_values):
@@ -264,9 +262,9 @@ class MassReconcileAdvanced(models.AbstractModel):
                     # Re-use the committed transient we just committed
                     self_env = self.with_env(new_env).browse(rec.id)
                     reconciled_ids += self_env._rec_group(chunk, lines_by_id)
-            except Exception as e:
-                msg = "Reconciliation failed for group chunk %s with error:\n%s"
-                _logger.exception(msg, chunk, e)
+            except Exception:
+                msg = "Reconciliation failed for group chunk %s"
+                _logger.exception(msg, chunk)
         return reconciled_ids
 
     def _rec_auto_lines_advanced(self, credit_lines, debit_lines):
@@ -293,7 +291,7 @@ class MassReconcileAdvanced(models.AbstractModel):
                 opposite_ids = [opp["id"] for opp in opposite_lines]
                 line_ids = opposite_ids + [credit_line["id"]]
                 for group in reconcile_groups:
-                    if any([lid in group for lid in opposite_ids]):
+                    if any(lid in group for lid in opposite_ids):
                         _logger.debug(
                             "New lines %s matched with an existing group %s",
                             line_ids,

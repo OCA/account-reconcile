@@ -15,7 +15,7 @@ class MassReconcileBase(models.AbstractModel):
     _inherit = "mass.reconcile.options"
     _description = "Mass Reconcile Base"
 
-    account_id = fields.Many2one("account.account", string="Account", required=True)
+    account_id = fields.Many2one("account.account", required=True)
     partner_ids = fields.Many2many(
         comodel_name="res.partner", string="Restrict on partners"
     )
@@ -114,7 +114,7 @@ class MassReconcileBase(models.AbstractModel):
         )
 
         first_currency = lines[0]["currency_id"]
-        if all([line["currency_id"] == first_currency for line in lines]):
+        if all(line["currency_id"] == first_currency for line in lines):
             ref_amount = writeoff_amount_curr
             same_curr = True
             # TODO if currency != company currency compute writeoff_limit in currency

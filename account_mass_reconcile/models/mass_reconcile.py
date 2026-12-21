@@ -38,17 +38,14 @@ class MassReconcileOptions(models.AbstractModel):
     write_off = fields.Float("Write off allowed", default=0.0)
     account_lost_id = fields.Many2one(
         "account.account",
-        string="Account Lost",
         check_company=True,
     )
     account_profit_id = fields.Many2one(
         "account.account",
-        string="Account Profit",
         check_company=True,
     )
     journal_id = fields.Many2one(
         "account.journal",
-        string="Journal",
         check_company=True,
     )
     date_base_on = fields.Selection(
@@ -87,7 +84,7 @@ class AccountMassReconcileMethod(models.Model):
         help="The sequence field is used to order the reconcile method",
     )
     task_id = fields.Many2one(
-        "account.mass.reconcile", string="Task", required=True, ondelete="cascade"
+        "account.mass.reconcile", required=True, ondelete="cascade"
     )
     company_id = fields.Many2one(
         "res.company",
@@ -100,7 +97,7 @@ class AccountMassReconcileMethod(models.Model):
 
 class AccountMassReconcile(models.Model):
     _name = "account.mass.reconcile"
-    _inherit = ["mail.thread"]
+    _inherit = ("mail.thread",)
     _description = "Account Mass Reconcile"
     _check_company_auto = True
 
@@ -142,7 +139,7 @@ class AccountMassReconcile(models.Model):
         string="Unreconciled Items", compute="_compute_total_unrec"
     )
     history_ids = fields.One2many(
-        "mass.reconcile.history", "mass_reconcile_id", string="History", readonly=True
+        "mass.reconcile.history", "mass_reconcile_id", readonly=True
     )
     last_history = fields.Many2one(
         "mass.reconcile.history",
@@ -152,7 +149,6 @@ class AccountMassReconcile(models.Model):
     )
     company_id = fields.Many2one(
         "res.company",
-        string="Company",
         required=True,
         default=lambda self: self.env.company,
         readonly=True,
@@ -242,9 +238,7 @@ class AccountMassReconcile(models.Model):
                 # In case of error, we log it in the mail thread, log the
                 # stack trace and create an empty history line; otherwise,
                 # the cron will just loop on this reconcile task.
-                _logger.exception(
-                    "The reconcile task %s had an exception: %s", rec.name, str(e)
-                )
+                _logger.exception("The reconcile task %s had an exception", rec.name)
                 message = self.env._(
                     "There was an error during reconciliation : %s", str(e)
                 )
@@ -325,7 +319,7 @@ class AccountMassReconcile(models.Model):
             if reconcile.last_history.date:
                 return fields.Datetime.to_datetime(reconcile.last_history.date)
             else:
-                return datetime.min
+                return datetime.min  # noqa: DTZ901
 
         reconciles = self.search([])  # pylint: disable=no-search-all
         assert reconciles.ids, "No mass reconcile available"

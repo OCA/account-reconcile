@@ -38,7 +38,7 @@ class MassReconcileSimple(models.AbstractModel):
                     check = True
                 if not check:
                     continue
-                reconciled, dummy = self._reconcile_lines(
+                reconciled, _ = self._reconcile_lines(
                     [credit_line, debit_line], allow_partial=False
                 )
                 if reconciled:
@@ -73,9 +73,7 @@ class MassReconcileSimple(models.AbstractModel):
         where += f" AND account_move_line.{self._key_field} IS NOT NULL "
 
         where2, params2 = self._get_filter()
-        query = " ".join(
-            (select, self._from_query(), where, where2, self._simple_order())
-        )
+        query = f"{select} {self._from_query()} {where} {where2} {self._simple_order()}"
         self.env.flush_all()
         self.env.cr.execute(query, params + params2)
         lines = self.env.cr.dictfetchall()

@@ -2,7 +2,7 @@
 # © 2023 FactorLibre - Aritz Olea <aritz.olea@factorlibre.com>
 # License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl).
 
-from datetime import date, timedelta
+from datetime import timedelta
 
 import odoo.tests
 from odoo import fields
@@ -407,7 +407,7 @@ class TestScenarioReconcile(AccountTestInvoicingCommon):
         )
 
     def test_reconcile_with_writeoff_today(self):
-        yesterday = date.today() - timedelta(days=1)
+        yesterday = fields.Date.today() - timedelta(days=1)
         invoice = self.init_invoice(
             move_type="out_invoice",
             amounts=[50],
@@ -564,8 +564,9 @@ class TestScenarioReconcile(AccountTestInvoicingCommon):
         )
         writeoff_receivable_line = (
             invoice_receivable_line.full_reconcile_id.reconciled_line_ids.filtered(
-                lambda li: li.journal_id.id
-                == self.company_data["default_journal_misc"].id
+                lambda li: (
+                    li.journal_id.id == self.company_data["default_journal_misc"].id
+                )
             )
         )
         self.assertEqual(
