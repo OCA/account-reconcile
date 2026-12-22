@@ -1590,3 +1590,78 @@ class TestReconciliationWidget(TestAccountReconciliationCommon):
         )
         self.assertEqual(regex_line.balance, -100.0)
         self.assertEqual(percentage_line.balance, -900.0)
+
+    def test_invoice_matching_underpaid_several_invoices(self):
+        """The matched invoices never receive more than the amount of the payment"""
+        model = self.invoice_matching_models[:1]
+        model.write({"active": True, "allow_payment_tolerance": False})
+        for auto_reconcile in (False, True):
+            with self.subTest(auto_reconcile=auto_reconcile):
+                model.auto_reconcile = auto_reconcile
+                inv1 = self.create_invoice(
+                    currency_id=self.currency_euro_id, invoice_amount=100
+                )
+                inv2 = self.create_invoice(
+                    currency_id=self.currency_euro_id, invoice_amount=250
+                )
+                line = self.acc_bank_stmt_line_model.create(
+                    {
+                        "payment_ref": f"{inv1.name} {inv2.name}",
+                        "journal_id": self.bank_journal_euro.id,
+                        "partner_id": inv1.partner_id.id,
+                        "amount": 300,
+                        "date": time.strftime("%Y-07-15"),
+                    }
+                )
+                self.assertEqual(line.is_reconciled, auto_reconcile)
+                if not auto_reconcile:
+                    self.assertTrue(line.can_reconcile)
+                    line.reconcile_bank_line()
+                self.assertEqual(inv1.amount_residual, 0)
+                self.assertEqual(inv2.amount_residual, 50)
+
+    def _auto_reconcile_usd_invoices(self, journal, amount):
+        """Pay invoices of 100 and 250 USD with a single automatic payment"""
+        model = self.invoice_matching_models[:1]
+        model.write(
+            {
+                "active": True,
+                "allow_payment_tolerance": False,
+                "match_same_currency": False,
+            }
+        )
+        self.env["res.currency.rate"].create(
+            {
+                "name": time.strftime("%Y-07-15"),
+                "currency_id": self.currency_usd_id,
+                "company_id": self.company.id,
+                "rate": 2,
+            }
+        )
+        invoices = self.env["account.move"]
+        for invoice_amount in (100, 250):
+            invoices |= self.create_invoice(
+                currency_id=self.currency_usd_id, invoice_amount=invoice_amount
+            )
+        line = self.acc_bank_stmt_line_model.create(
+            {
+                "payment_ref": " ".join(invoices.mapped("name")),
+                "journal_id": journal.id,
+                "partner_id": invoices.partner_id.id,
+                "amount": amount,
+                "date": time.strftime("%Y-07-15"),
+            }
+        )
+        self.assertTrue(line.is_reconciled)
+        return invoices
+
+    def test_invoice_matching_underpaid_foreign_currency_journal(self):
+        """The remaining amount is computed in the currency of the statement"""
+        invoices = self._auto_reconcile_usd_invoices(self.bank_journal_usd, 300)
+        self.assertEqual(invoices.mapped("amount_residual"), [0, 50])
+
+    def test_invoice_matching_underpaid_foreign_currency_invoices(self):
+        """Invoices in another currency than the statement use their converted amount"""
+        # 150 EUR are 300 USD
+        invoices = self._auto_reconcile_usd_invoices(self.bank_journal_euro, 150)
+        self.assertEqual(invoices.mapped("amount_residual"), [0, 50])
