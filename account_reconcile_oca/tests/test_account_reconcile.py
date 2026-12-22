@@ -174,6 +174,46 @@ class TestReconciliationWidget(TestAccountReconciliationCommon):
         )
         self.assertFalse(reconcile_account)
 
+    def test_reconcile_foreign_currency(self):
+        account = self.current_assets_account
+        moves = self.env["account.move"].create(
+            [
+                {
+                    "date": "2020-01-01",
+                    "line_ids": [
+                        Command.create(
+                            {
+                                "account_id": account.id,
+                                "currency_id": self.currency_usd_id,
+                                "amount_currency": amount_currency,
+                                "balance": balance,
+                            }
+                        ),
+                        Command.create(
+                            {
+                                "account_id": self.equity_account.id,
+                                "balance": -balance,
+                            }
+                        ),
+                    ],
+                }
+                for amount_currency, balance in ((128.34, 100), (-256.68, -200))
+            ]
+        )
+        moves.action_post()
+        self.env.flush_all()
+        reconcile_account = self.env["account.account.reconcile"].search(
+            [("account_id", "=", account.id)]
+        )
+        with Form(reconcile_account) as f:
+            for move in moves:
+                f.add_account_move_line_id = move.line_ids.filtered(
+                    lambda r: r.account_id == account
+                )
+        partial_line = reconcile_account.reconcile_data_info["data"][1]
+        self.assertEqual(partial_line["amount"], 100)
+        self.assertEqual(partial_line["currency_amount"], 128.34)
+
     def test_clean_reconcile(self):
         account = self.non_current_assets_account
         reconcile_account = self.env["account.account.reconcile"].search(
