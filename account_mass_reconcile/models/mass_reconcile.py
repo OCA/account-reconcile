@@ -10,7 +10,9 @@ from psycopg2.extensions import AsIs
 
 from odoo import _, api, exceptions, fields, models, sql_db
 from odoo.exceptions import UserError
+from odoo.tools.translate import LazyTranslate
 
+_lt = LazyTranslate(__name__)
 _logger = logging.getLogger(__name__)
 
 
@@ -70,15 +72,18 @@ class AccountMassReconcileMethod(models.Model):
     @staticmethod
     def _get_reconcilation_methods():
         return [
-            ("mass.reconcile.simple.name", "Simple. Amount and Name"),
-            ("mass.reconcile.simple.partner", "Simple. Amount and Partner"),
-            ("mass.reconcile.simple.reference", "Simple. Amount and Reference"),
-            ("mass.reconcile.advanced.ref", "Advanced. Partner and Ref."),
-            ("mass.reconcile.advanced.name", "Advanced. Partner and Name."),
+            ("mass.reconcile.simple.name", _lt("Simple. Amount and Name")),
+            ("mass.reconcile.simple.partner", _lt("Simple. Amount and Partner")),
+            ("mass.reconcile.simple.reference", _lt("Simple. Amount and Reference")),
+            ("mass.reconcile.advanced.ref", _lt("Advanced. Partner and Ref.")),
+            ("mass.reconcile.advanced.name", _lt("Advanced. Partner and Name.")),
         ]
 
     def _selection_name(self):
-        return self._get_reconcilation_methods()
+        return [
+            (method, self.env._(label))
+            for method, label in self._get_reconcilation_methods()
+        ]
 
     name = fields.Selection("_selection_name", string="Type", required=True)
     sequence = fields.Integer(
