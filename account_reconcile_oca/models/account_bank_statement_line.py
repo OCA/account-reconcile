@@ -708,6 +708,7 @@ class AccountBankStatementLine(models.Model):
                 # TODO should be signed in currency get_reconcile_currency
                 amount = self.amount_total_signed
                 epd_amls = res.get("early_payment_discount_amls")
+                currency = self._get_reconcile_currency()
                 for line in res.get("amls", []):
                     reconcile_auxiliary_id, line_data = self._get_reconcile_line(
                         line,
@@ -718,7 +719,15 @@ class AccountBankStatementLine(models.Model):
                         reconcile_auxiliary_id=reconcile_auxiliary_id,
                         move=True,
                     )
-                    amount -= sum(line.get("amount") for line in line_data)
+                    # The counterpart has the opposite sign, so adding it
+                    # leaves the amount still available for the next lines
+                    amount = currency.round(
+                        amount
+                        + sum(
+                            self._get_amount_currency(line, currency)
+                            for line in line_data
+                        )
+                    )
                     data += line_data
                 if epd_amls:
                     (
@@ -1178,6 +1187,7 @@ class AccountBankStatementLine(models.Model):
         elif res.get("amls"):
             amount = self.amount_currency or self.amount
             epd_amls = res.get("early_payment_discount_amls")
+            currency = self._get_reconcile_currency()
             for line in res.get("amls", []):
                 reconcile_auxiliary_id, line_datas = self._get_reconcile_line(
                     line,
@@ -1188,7 +1198,15 @@ class AccountBankStatementLine(models.Model):
                     reconcile_auxiliary_id=reconcile_auxiliary_id,
                     move=True,
                 )
-                amount -= sum(line_data.get("amount") for line_data in line_datas)
+                # The counterpart has the opposite sign, so adding it
+                # leaves the amount still available for the next lines
+                amount = currency.round(
+                    amount
+                    + sum(
+                        self._get_amount_currency(line_data, currency)
+                        for line_data in line_datas
+                    )
+                )
                 data += line_datas
             if epd_amls:
                 (
