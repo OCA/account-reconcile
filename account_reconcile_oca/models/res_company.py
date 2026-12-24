@@ -11,7 +11,7 @@ class ResCompany(models.Model):
     reconcile_aggregate = fields.Selection(
         selection=lambda self: self.env["account.journal"]
         ._fields["reconcile_aggregate"]
-        .selection
+        ._description_selection(self.env)
     )
 
     def _get_unreconciled_statement_lines_redirect_action(
