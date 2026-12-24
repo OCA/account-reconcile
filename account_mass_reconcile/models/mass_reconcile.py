@@ -32,9 +32,9 @@ class MassReconcileOptions(models.AbstractModel):
     @api.model
     def _get_rec_base_date(self):
         return [
-            ("newest", "Most recent move line"),
-            ("actual", "Today"),
-            ("oldest", "Oldest move line"),
+            ("newest", self.env._("Most recent move line")),
+            ("actual", self.env._("Today")),
+            ("oldest", self.env._("Oldest move line")),
         ]
 
     write_off = fields.Float("Write off allowed", default=0.0)

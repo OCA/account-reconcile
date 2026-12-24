@@ -19,14 +19,7 @@ class TestMethodSelection(TransactionCase):
             cls.env, login="mass_rec_employee", groups="base.group_user"
         )
 
-    def test_method_labels_translated(self):
-        labels = {
-            "mass.reconcile.simple.name": "Simple. Amount and Name",
-            "mass.reconcile.simple.partner": "Simple. Amount and Partner",
-            "mass.reconcile.simple.reference": "Simple. Amount and Reference",
-            "mass.reconcile.advanced.ref": "Advanced. Partner and Ref.",
-            "mass.reconcile.advanced.name": "Advanced. Partner and Name.",
-        }
+    def _translated_selection(self, field_name, labels):
         methods = self.env["account.mass.reconcile.method"].with_user(self.accountant)
         with patch.dict(
             code_translations.python_translations,
@@ -36,11 +29,33 @@ class TestMethodSelection(TransactionCase):
                 }
             },
         ):
-            selection = methods.with_context(lang="fr_FR").fields_get(["name"])["name"][
-                "selection"
-            ]
+            selection = methods.with_context(lang="fr_FR").fields_get([field_name])[
+                field_name
+            ]["selection"]
         self.assertEqual(
-            selection, [(method, f"FR {label}") for method, label in labels.items()]
+            selection, [(key, f"FR {label}") for key, label in labels.items()]
+        )
+
+    def test_method_labels_translated(self):
+        self._translated_selection(
+            "name",
+            {
+                "mass.reconcile.simple.name": "Simple. Amount and Name",
+                "mass.reconcile.simple.partner": "Simple. Amount and Partner",
+                "mass.reconcile.simple.reference": "Simple. Amount and Reference",
+                "mass.reconcile.advanced.ref": "Advanced. Partner and Ref.",
+                "mass.reconcile.advanced.name": "Advanced. Partner and Name.",
+            },
+        )
+
+    def test_date_base_on_labels_translated(self):
+        self._translated_selection(
+            "date_base_on",
+            {
+                "newest": "Most recent move line",
+                "actual": "Today",
+                "oldest": "Oldest move line",
+            },
         )
 
     def test_method_read_refused_without_accounting_rights(self):
