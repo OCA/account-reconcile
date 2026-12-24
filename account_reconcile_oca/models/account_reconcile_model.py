@@ -118,7 +118,7 @@ class AccountReconcileModel(models.Model):
                     WHEN 'lower' THEN %(line_amount)s <= %(max_amount)s
                     WHEN 'greater' THEN %(line_amount)s >= %(min_amount)s
                     WHEN 'between' THEN %(line_amount)s
-                        BETWEEN %(max_amount)s AND %(min_amount)s
+                        BETWEEN %(min_amount)s AND %(max_amount)s
                     ELSE TRUE
                 END)""",
                 match_field=SQL.identifier(self._table, "match_amount"),
@@ -305,7 +305,7 @@ class AccountReconcileModelLine(models.Model):
             return currency.round(self.amount * (1 if residual_balance > 0.0 else -1))
         if self.amount_type == "percentage_st_line":
             return currency.round(
-                statement_line.amount
+                abs(statement_line.amount)
                 * (self.amount / 100.0)
                 * (1 if residual_balance > 0.0 else -1)
             )
