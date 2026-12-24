@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<templates xml:space="preserve">
+    <t t-inherit="account.AccountPaymentPopOver" t-inherit-mode="extension">
+        <xpath expr="//tr[.//div[hasclass('o_memo_content')]]" position="attributes">
+            <attribute name="t-if">!props.bank_label</attribute>
+        </xpath>
+        <xpath expr="//tr[.//div[hasclass('o_memo_content')]]" position="after">
+            <tr t-else="">
+                <td class="fw-bolder align-top text-nowrap">Bank Label:</td>
+                <td class="ps-1">
+                    <div
+                        class="o_memo_content"
+                        t-att-data-tooltip="props.bank_label"
+                        data-tooltip-position="left"
+                        t-out="props.bank_label"
+                    />
+                </td>
+            </tr>
+        </xpath>
+    </t>
+</templates>
