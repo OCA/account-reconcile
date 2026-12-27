@@ -1156,7 +1156,7 @@ class AccountBankStatementLine(models.Model):
             # been already reconciled
             return
         res = models._apply_rules(self, self._retrieve_partner())
-        if not res:
+        if not res or not res["model"]._is_auto_reconcile_allowed(self, res):
             return
         liquidity_lines, suspense_lines, other_lines = self._seek_for_lines()
         data = []
