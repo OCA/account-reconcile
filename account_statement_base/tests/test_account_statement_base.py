@@ -1,5 +1,5 @@
 from odoo import Command
-from odoo.tests import tagged
+from odoo.tests import Form, tagged
 
 from odoo.addons.account.tests.common import AccountTestInvoicingCommon
 
@@ -89,3 +89,23 @@ class TestOpenEntries(AccountTestInvoicingCommon):
         self.assertEqual(result.get("domain"), domain)
         self.assertIn(statement.line_ids.line_ids[0], move_lines)
         self.assertIn(statement.line_ids.line_ids[1], move_lines)
+
+    def test_reconciled_amount_is_readonly_in_form(self):
+        line = self.env["account.bank.statement.line"].create(
+            {
+                "journal_id": self.company_data["default_journal_bank"].id,
+                "payment_ref": "Test expense",
+                "amount": -24.0,
+                "counterpart_account_id": self.company_data[
+                    "default_account_expense"
+                ].id,
+            }
+        )
+        self.assertTrue(line.is_reconciled)
+        form = Form(
+            line, view="account_statement_base.account_bank_statement_line_form"
+        )
+        with self.assertRaisesRegex(
+            AssertionError, "can't write on readonly field 'amount'"
+        ):
+            form.amount = -30.0

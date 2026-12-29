@@ -16,16 +16,22 @@
                     <field name="country_code" invisible="1" />
                     <field name="state" invisible="1" />
                     <field name="suitable_journal_ids" invisible="1" />
+                    <field name="is_reconciled" invisible="1" />
                     <field name="date" />
-                    <field name="payment_ref" required="1" />
-                    <field name="partner_id" />
-                    <field name="amount" />
+                    <field name="payment_ref" required="1" readonly="is_reconciled" />
+                    <field name="partner_id" readonly="is_reconciled" />
+                    <field name="amount" readonly="is_reconciled" />
                     <field
                         name="foreign_currency_id"
                         domain="[('id', '!=', currency_id)]"
                         groups="base.group_multi_currency"
+                        readonly="is_reconciled"
                     />
-                    <field name="amount_currency" groups="base.group_multi_currency" />
+                    <field
+                        name="amount_currency"
+                        groups="base.group_multi_currency"
+                        readonly="is_reconciled"
+                    />
                     <field name="partner_bank_id" />
                     <field
                         name="journal_id"
