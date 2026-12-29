@@ -65,7 +65,7 @@ class AccountReconcileModel(models.Model):
 
     def _get_taxes_move_lines_dict(self, tax, base_line_dict):
         """Get move.lines dict (to be passed to the create()) corresponding to a tax.
-        :param tax: An account.tax record.
+        :param tax: An account.tax recordset.
         :param base_line_dict: A dict representing the move.line containing the base
           amount.
         :return: A list of dict representing move.lines to be created corresponding to
@@ -74,7 +74,7 @@ class AccountReconcileModel(models.Model):
         self.ensure_one()
         balance = base_line_dict["balance"]
 
-        tax_type = tax.type_tax_use
+        tax_type = tax[:1].type_tax_use
         # Same as account.move.line._compute_is_refund: a debit with a sale tax
         # (or a credit with a purchase tax) reverses the tax
         is_refund = (tax_type == "sale" and balance > 0) or (
