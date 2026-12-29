@@ -1590,3 +1590,142 @@ class TestReconciliationWidget(TestAccountReconciliationCommon):
         )
         self.assertEqual(regex_line.balance, -100.0)
         self.assertEqual(percentage_line.balance, -900.0)
+
+    def test_invoice_matching_underpaid_several_invoices(self):
+        """The matched invoices never receive more than the amount of the payment"""
+        model = self.invoice_matching_models[:1]
+        model.write({"active": True, "allow_payment_tolerance": False})
+        for auto_reconcile in (False, True):
+            with self.subTest(auto_reconcile=auto_reconcile):
+                model.auto_reconcile = auto_reconcile
+                inv1 = self.create_invoice(
+                    currency_id=self.currency_euro_id, invoice_amount=100
+                )
+                inv2 = self.create_invoice(
+                    currency_id=self.currency_euro_id, invoice_amount=250
+                )
+                line = self.acc_bank_stmt_line_model.create(
+                    {
+                        "payment_ref": f"{inv1.name} {inv2.name}",
+                        "journal_id": self.bank_journal_euro.id,
+                        "partner_id": inv1.partner_id.id,
+                        "amount": 300,
+                        "date": time.strftime("%Y-07-15"),
+                    }
+                )
+                self.assertEqual(line.is_reconciled, auto_reconcile)
+                if not auto_reconcile:
+                    self.assertTrue(line.can_reconcile)
+                    line.reconcile_bank_line()
+                self.assertEqual(inv1.amount_residual, 0)
+                self.assertEqual(inv2.amount_residual, 50)
+
+    def _reconcile_invoices(
+        self,
+        journal,
+        amount,
+        move_type="out_invoice",
+        auto_reconcile=True,
+        currency_id=None,
+        rate=2,
+    ):
+        """Pay invoices of 100 and 250 (USD by default) with a single payment"""
+        model = self.invoice_matching_models[:1]
+        model.write(
+            {
+                "active": True,
+                "allow_payment_tolerance": False,
+                "match_same_currency": False,
+                "auto_reconcile": auto_reconcile,
+                # The label of a vendor bill line does not have the bill number
+                "match_text_location_note": True,
+            }
+        )
+        self.env["res.currency.rate"].create(
+            {
+                "name": time.strftime("%Y-07-15"),
+                "currency_id": self.currency_usd_id,
+                "company_id": self.company.id,
+                "rate": rate,
+            }
+        )
+        invoices = self.env["account.move"]
+        for invoice_amount in (100, 250):
+            invoices |= self.create_invoice(
+                currency_id=currency_id or self.currency_usd_id,
+                invoice_amount=invoice_amount,
+                move_type=move_type,
+            )
+        line = self.acc_bank_stmt_line_model.create(
+            {
+                "payment_ref": " ".join(invoices.mapped("name")),
+                "journal_id": journal.id,
+                "partner_id": invoices.partner_id.id,
+                "amount": amount,
+                "date": time.strftime("%Y-07-15"),
+            }
+        )
+        self.assertEqual(line.is_reconciled, auto_reconcile)
+        if not auto_reconcile:
+            self.assertTrue(line.can_reconcile)
+            line.reconcile_bank_line()
+        return invoices
+
+    def test_invoice_matching_underpaid_foreign_currency_journal(self):
+        """The remaining amount is computed in the currency of the statement"""
+        invoices = self._reconcile_invoices(self.bank_journal_usd, 300)
+        self.assertEqual(invoices.mapped("amount_residual"), [0, 50])
+
+    def test_invoice_matching_underpaid_foreign_currency_invoices(self):
+        """Invoices in another currency than the statement use their converted amount"""
+        # 150 EUR are 300 USD
+        invoices = self._reconcile_invoices(self.bank_journal_euro, 150)
+        self.assertEqual(invoices.mapped("amount_residual"), [0, 50])
+
+    def test_invoice_matching_payment_used_up(self):
+        """Once the payment is used up, the next invoices receive nothing"""
+        # 50 EUR are 100 USD, the amount of the first invoice
+        invoices = self._reconcile_invoices(self.bank_journal_euro, 50)
+        self.assertEqual(invoices.mapped("amount_residual"), [0, 250])
+
+    def test_invoice_matching_payment_used_up_suggestion(self):
+        """The suggestion does not add invoices once the payment is used up"""
+        invoices = self._reconcile_invoices(
+            self.bank_journal_euro, 50, auto_reconcile=False
+        )
+        self.assertEqual(invoices.mapped("amount_residual"), [0, 250])
+
+    def test_invoice_matching_payment_used_up_vendor_bills(self):
+        """Once the payment is used up, the next vendor bills receive nothing"""
+        invoices = self._reconcile_invoices(
+            self.bank_journal_euro, -50, move_type="in_invoice"
+        )
+        self.assertEqual(invoices.mapped("amount_residual"), [0, 250])
+
+    def test_invoice_matching_payment_used_up_rounding(self):
+        """The conversion of the first invoice can exceed the payment by a cent"""
+        # 100.01 USD are 50.01 EUR, which are 100.02 USD
+        invoices = self._reconcile_invoices(
+            self.bank_journal_usd, 100.01, currency_id=self.currency_euro_id
+        )
+        self.assertEqual(invoices.mapped("amount_residual"), [49.99, 250])
+
+    def test_invoice_matching_remaining_below_one_cent(self):
+        """What is left can be too small for the currency of the next invoice"""
+        # 0.01 USD are left, which are 0.00 EUR
+        invoices = self._reconcile_invoices(
+            self.bank_journal_usd, 300.01, currency_id=self.currency_euro_id, rate=3
+        )
+        self.assertEqual(invoices.mapped("amount_residual"), [0, 250])
+
+    def test_invoice_matching_lower_rate_than_invoice(self):
+        """The invoices are compared with the payment at the rate of the payment"""
+        # The rate was 1.5289 when the invoices were created
+        invoices = self._reconcile_invoices(self.bank_journal_euro, 300, rate=1)
+        self.assertEqual(invoices.mapped("amount_residual"), [0, 50])
+
+    def test_invoice_matching_higher_rate_than_invoice(self):
+        """An invoice does not use more of the payment than its own amount"""
+        # 55 EUR are 110 USD. The rate was 1.5289 when the invoices were created
+        invoices = self._reconcile_invoices(self.bank_journal_euro, 55)
+        self.assertEqual(invoices.mapped("amount_residual"), [0, 240])

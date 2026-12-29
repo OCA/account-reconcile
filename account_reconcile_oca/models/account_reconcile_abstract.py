@@ -57,17 +57,10 @@ class AccountReconcileAbstract(models.AbstractModel):
             original_amount = net_amount = -line.amount_residual
             if max_amount:
                 dest_currency = self._get_reconcile_currency()
-                if currency == dest_currency:
-                    real_currency_amount = currency_amount
-                elif self.company_id.currency_id == dest_currency:
-                    real_currency_amount = amount
-                else:
-                    real_currency_amount = self.company_id.currency_id._convert(
-                        amount,
-                        dest_currency,
-                        self.company_id,
-                        date,
-                    )
+                # Same rate as the maximum amount below, not the one of the invoice
+                real_currency_amount = currency._convert(
+                    currency_amount, dest_currency, self.company_id, date
+                )
                 if (
                     -real_currency_amount > max_amount > 0
                     or -real_currency_amount < max_amount < 0
