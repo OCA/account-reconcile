@@ -11,6 +11,12 @@
                     invisible="rule_type!='invoice_matching'"
                 />
             </field>
+            <field name="auto_reconcile" position="after">
+                <field
+                    name="auto_reconcile_condition"
+                    invisible="rule_type != 'invoice_matching' or not auto_reconcile"
+                />
+            </field>
         </field>
     </record>
 </odoo>

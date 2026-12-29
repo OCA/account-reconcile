@@ -19,11 +19,30 @@ class AccountReconcileModel(models.Model):
         help="If this box is checked, counterparts will only be suggested if only "
         "one possible counterpart is found.",
     )
+    auto_reconcile_condition = fields.Selection(
+        selection=[
+            ("any", "Any match"),
+            ("amount", "The amount is the same"),
+            ("text", "The invoice is identified in the text"),
+        ],
+        string="Auto-validate when",
+        default="any",
+        required=True,
+        help="How sure the match has to be to validate the transaction "
+        "automatically. The other matches are only suggested.\n"
+        "* Any match: the partner is enough, even if more than the residual "
+        "amount of the invoices is paid.\n"
+        "* The amount is the same: the transaction pays exactly the residual "
+        "amount of the matched invoices, or its text identifies them.\n"
+        "* The invoice is identified in the text: the text of the transaction "
+        "holds the number or the reference of the invoice.",
+    )
 
     @api.onchange("rule_type")
     def _onchange_rule_type(self):
         if self.rule_type != "invoice_matching":
             self.unique_matching = False
+            self.auto_reconcile_condition = "any"
 
     ####################################################
     # RECONCILIATION PROCESS
@@ -266,6 +285,32 @@ class AccountReconcileModel(models.Model):
                     "auto_reconcile": rec_model.auto_reconcile,
                 }
         return {}
+
+    def _is_auto_reconcile_allowed(self, st_line, result):
+        """Check if the match is sure enough to reconcile the line automatically.
+
+        :param st_line: The statement line.
+        :param result: The result of `_apply_rules` for this statement line.
+        :return: True if the statement line can be reconciled automatically.
+        """
+        self.ensure_one()
+        if (
+            self.rule_type != "invoice_matching"
+            or self.auto_reconcile_condition == "any"
+            or result.get("auto_reconcile")
+        ):
+            return True
+        if self.auto_reconcile_condition == "text":
+            return False
+        if result.get("early_payment_discount_amls"):
+            # Only a perfect match is allowed with an early payment discount
+            return True
+        amls = result["amls"]
+        currency = st_line.foreign_currency_id or st_line.currency_id
+        amount = st_line._prepare_move_line_default_vals()[1]["amount_currency"]
+        return amls.currency_id == currency and currency.is_zero(
+            amount + sum(amls.mapped("amount_residual_currency"))
+        )
 
     def _is_applicable_for(self, st_line, partner):
         """Returns true iff this reconciliation model can be used to search for matches

@@ -26,3 +26,16 @@ accounts must be set in Invoicing / Configuration / Settings / Default Accounts.
 
 The discount only applies to the first payment of an invoice: a partial payment
 never gets a prorated discount.
+
+## Automatic validation
+
+A reconciliation model that matches invoices with *Auto-validate* reconciles the
+transactions as soon as they are created. *Auto-validate when* sets how sure the
+match has to be, and the other matches are only suggested:
+
+- *Any match*: the partner is enough, even if the transaction pays more than the
+  residual amount of the invoices.
+- *The amount is the same*: the transaction pays exactly the residual amount of the
+  matched invoices, or its text identifies them.
+- *The invoice is identified in the text*: the text of the transaction holds the
+  number or the reference of the invoice.
