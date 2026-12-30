@@ -124,6 +124,59 @@ class TestReconciliationWidget(TestAccountReconciliationCommon):
             self.assertFalse(f.add_account_move_line_id)
             self.assertTrue(f.can_reconcile)
 
+    def test_reconcile_invoice_company_currency(self):
+        """An invoice in company currency has no exchange difference"""
+        inv1 = self.create_invoice(
+            currency_id=self.currency_euro_id, invoice_amount=250
+        )
+        # 100 EUR are 152.89 USD, but the bank has used another rate
+        bank_stmt_line = self.acc_bank_stmt_line_model.create(
+            {
+                "name": "testLine",
+                "journal_id": self.bank_journal_usd.id,
+                "amount": 155,
+                "amount_currency": 100,
+                "foreign_currency_id": self.currency_euro_id,
+                "date": time.strftime("%Y-07-15"),
+            }
+        )
+        with Form(
+            bank_stmt_line,
+            view="account_reconcile_oca.bank_statement_line_form_reconcile_view",
+        ) as f:
+            f.add_account_move_line_id = inv1.line_ids.filtered(
+                lambda line: line.account_id.account_type == "asset_receivable"
+            )
+            self.assertTrue(f.can_reconcile)
+        bank_stmt_line.reconcile_bank_line()
+        self.assertEqual(inv1.amount_residual, 150)
+
+    def test_auto_reconcile_invoice_company_currency(self):
+        """The invoice receives what the customer paid, whatever rate the bank used"""
+        self.invoice_matching_models[:1].write(
+            {"active": True, "auto_reconcile": True, "allow_payment_tolerance": False}
+        )
+        # 100 EUR are 152.89 USD, but the rate of the bank can be lower or higher
+        for amount in (150, 155):
+            with self.subTest(amount=amount):
+                inv1 = self.create_invoice(
+                    currency_id=self.currency_euro_id, invoice_amount=250
+                )
+                bank_stmt_line = self.acc_bank_stmt_line_model.create(
+                    {
+                        "payment_ref": inv1.name,
+                        "journal_id": self.bank_journal_usd.id,
+                        "partner_id": inv1.partner_id.id,
+                        "amount": amount,
+                        "amount_currency": 100,
+                        "foreign_currency_id": self.currency_euro_id,
+                        "date": time.strftime("%Y-07-15"),
+                    }
+                )
+                self.assertTrue(bank_stmt_line.is_reconciled)
+                self.assertEqual(inv1.amount_residual, 150)
+                self.assertEqual(len(bank_stmt_line.move_id.line_ids), 2)
+
     @mute_logger("odoo.models.unlink")
     def test_manual_line_with_currency(self):
         bank_stmt = self.acc_bank_stmt_model.create(

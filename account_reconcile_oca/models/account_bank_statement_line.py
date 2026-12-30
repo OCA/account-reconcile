@@ -1425,12 +1425,8 @@ class AccountBankStatementLine(models.Model):
         line,
         reconcile_auxiliary_id,
     ):
-        foreign_currency = (
-            self.currency_id != self.company_id.currency_id
-            or self.foreign_currency_id
-            or vals["currency_id"] != vals["line_currency_id"]
-        )
-        if not foreign_currency or self.is_reconciled:
+        # A line in company currency has no exchange difference
+        if vals["currency_id"] == vals["line_currency_id"] or self.is_reconciled:
             return reconcile_auxiliary_id, False
         currency = self.env["res.currency"].browse(vals["line_currency_id"])
         amount = self._get_exchange_rate_amount(
