@@ -277,7 +277,12 @@ class AccountBankStatementLine(models.Model):
             if line["kind"] != "suspense":
                 new_data.append(line)
                 total_amount += line["amount"]
-                if not line.get("is_exchange_counterpart"):
+                # Lines in another currency are converted from the company currency,
+                # so their exchange difference has to be converted as well
+                if (
+                    not line.get("is_exchange_counterpart")
+                    or line.get("line_currency_id") != suspense_currency.id
+                ):
                     # case of statement line with foreign_currency
                     if (
                         line["kind"] == "liquidity"
@@ -302,6 +307,10 @@ class AccountBankStatementLine(models.Model):
             total_amount, precision_digits=self.company_id.currency_id.decimal_places
         ):
             can_reconcile = False
+            if total_amount * currency_amount < 0:
+                # Each line is rounded in both currencies, so what is left can have
+                # opposite signs, which is not allowed in a journal item
+                currency_amount = 0
             if suspense_line:
                 suspense_line.update(
                     {

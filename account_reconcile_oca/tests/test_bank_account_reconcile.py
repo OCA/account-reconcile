@@ -1526,6 +1526,84 @@ class TestReconciliationWidget(TestAccountReconciliationCommon):
             self.assertTrue(f.can_reconcile)
             self.assertEqual(f.reconcile_data_info["data"][-1]["amount"], 3.63)
 
+    def _auto_reconcile_usd_payment(self, invoices, amount):
+        """Pay the invoices from the USD journal. Return the bank move"""
+        self.invoice_matching_models[:1].write(
+            {
+                "active": True,
+                "auto_reconcile": True,
+                "allow_payment_tolerance": False,
+                "match_same_currency": False,
+            }
+        )
+        line = self.acc_bank_stmt_line_model.create(
+            {
+                "payment_ref": " ".join(invoices.mapped("name")),
+                "journal_id": self.bank_journal_usd.id,
+                "partner_id": invoices.partner_id.id,
+                "amount": amount,
+                "date": time.strftime("%Y-07-15"),
+            }
+        )
+        self.assertTrue(line.is_reconciled)
+        return line.move_id
+
+    def test_overpaid_invoice_in_third_currency(self):
+        """What is left includes the exchange difference of the invoice"""
+        self.env["res.currency"].browse(self.currency_swiss_id).active = True
+        self.env["res.currency.rate"].create(
+            [
+                {
+                    "currency_id": self.currency_swiss_id,
+                    "name": time.strftime("%Y-07-01"),
+                    "rate": 2,
+                },
+                {
+                    "currency_id": self.currency_swiss_id,
+                    "name": time.strftime("%Y-07-15"),
+                    "rate": 1,
+                },
+                {
+                    "currency_id": self.currency_usd_id,
+                    "name": time.strftime("%Y-07-15"),
+                    "rate": 2,
+                },
+            ]
+        )
+        # Booked at 50 EUR, but worth 100 EUR (200 USD) on the date of the payment
+        invoice = self.create_invoice(
+            currency_id=self.currency_swiss_id, invoice_amount=100
+        )
+        move = self._auto_reconcile_usd_payment(invoice, 240)
+        self.assertEqual(invoice.amount_residual, 0)
+        left_line = move.line_ids.filtered(
+            lambda line: line.account_id.account_type == "asset_receivable"
+            and not line.reconciled
+        )
+        self.assertRecordValues(left_line, [{"balance": -20, "amount_currency": -40}])
+
+    def test_overpaid_invoices_opposite_rounding(self):
+        """What is left can have opposite signs because of the rounding"""
+        self.env["res.currency.rate"].create(
+            {
+                "currency_id": self.currency_usd_id,
+                "name": time.strftime("%Y-07-01"),
+                "rate": 2,
+            }
+        )
+        invoices = self.env["account.move"]
+        for _i in range(3):
+            invoices |= self.create_invoice(
+                currency_id=self.currency_usd_id, invoice_amount=33.33
+            )
+        # 0.01 USD are left (100 - 3 x 33.33), but -0.01 EUR (50 - 3 x 16.67)
+        move = self._auto_reconcile_usd_payment(invoices, 100)
+        self.assertEqual(invoices.mapped("amount_residual"), [0, 0, 0])
+        left_line = move.line_ids.filtered(
+            lambda line: line.account_id.account_type == "liability_payable"
+        )
+        self.assertRecordValues(left_line, [{"balance": 0.01, "amount_currency": 0}])
+
     def test_write_off_lines_from_note(self):
         """
         Testing the fill of the bank statment line with
