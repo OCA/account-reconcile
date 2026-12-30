@@ -1,0 +1,17 @@
+id,name,model_id,group_id/id,operation,domain
+access_mass_reconcile_options_acc_user,mass.reconcile.options,mass.reconcile.options,account.group_account_user,r,
+access_account_mass_reconcile_method_acc_user,account.mass.reconcile.method,account.mass.reconcile.method,account.group_account_user,r,
+access_account_mass_reconcile_acc_user,account.mass.reconcile,account.mass.reconcile,account.group_account_user,ru,
+access_mass_reconcile_options_acc_mgr,mass.reconcile.options,mass.reconcile.options,account.group_account_manager,r,
+access_account_mass_reconcile_method_acc_mgr,account.mass.reconcile.method,account.mass.reconcile.method,account.group_account_manager,crud,
+access_account_mass_reconcile_acc_mgr,account.mass.reconcile,account.mass.reconcile,account.group_account_manager,crud,
+access_mass_reconcile_history_acc_user,mass.reconcile.history,mass.reconcile.history,account.group_account_user,cru,
+access_mass_reconcile_history_acc_mgr,mass.reconcile.history,mass.reconcile.history,account.group_account_manager,crud,
+access_mass_reconcile_simple_name,mass.reconcile.simple.name,mass.reconcile.simple.name,account.group_account_user,crud,
+access_mass_reconcile_simple_partner,mass.reconcile.simple.partner,mass.reconcile.simple.partner,account.group_account_user,crud,
+access_mass_reconcile_simple_reference,mass.reconcile.simple.reference,mass.reconcile.simple.reference,account.group_account_user,crud,
+access_mass_reconcile_advanced_ref_acc_user,mass.reconcile.advanced.ref,mass.reconcile.advanced.ref,account.group_account_user,crud,
+access_mass_reconcile_advanced_name_acc_user,mass.reconcile.advanced.name,mass.reconcile.advanced.name,account.group_account_user,crud,
+mass_reconcile_rule,Mass reconcile multi-company,account.mass.reconcile,,crud,"[('company_id', 'in', company_ids + [False])]"
+mass_reconcile_history_rule,Mass reconcile history multi-company,mass.reconcile.history,,crud,"[('company_id', 'in', company_ids + [False])]"
+mass_reconcile_method_rule,Mass reconcile method multi-company,account.mass.reconcile.method,,crud,"[('company_id', 'in', company_ids + [False])]"
