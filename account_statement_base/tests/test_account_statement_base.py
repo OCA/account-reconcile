@@ -1,5 +1,5 @@
 from odoo import Command
-from odoo.tests import tagged
+from odoo.tests import Form, tagged
 
 from odoo.addons.account.tests.common import AccountTestInvoicingCommon
 
@@ -89,3 +89,22 @@ class TestOpenEntries(AccountTestInvoicingCommon):
         self.assertEqual(result.get("domain"), domain)
         self.assertIn(statement.line_ids.line_ids[0], move_lines)
         self.assertIn(statement.line_ids.line_ids[1], move_lines)
+
+    def test_02_statement_saved_before_its_lines(self):
+        """The lines added to a statement saved empty stay in its journal"""
+        cash_journal = self.company_data["default_journal_cash"]
+        # Cash Registers menu of the journal card, then New
+        action = cash_journal.with_context(
+            action_name="action_view_bank_statement_tree", search_default_journal=True
+        ).open_action_with_context()
+        statement_form = Form(
+            self.acc_bank_stmt_model.with_context(**action["context"])
+        )
+        statement_form.name = "Saved before its lines"
+        statement = statement_form.save()
+        with statement_form.line_ids.new() as line_form:
+            line_form.payment_ref = "First line"
+            line_form.amount = 100.0
+        statement_form.save()
+        self.assertEqual(statement.line_ids.journal_id, cash_journal)
+        self.assertEqual(statement.journal_id, cash_journal)
