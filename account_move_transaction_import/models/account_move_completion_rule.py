@@ -22,7 +22,7 @@ class AccountMoveCompletionRule(models.Model):
         if not line.name:
             return res
         transaction = self.env["payment.transaction"].search(
-            [("reference", "=", line.name)]
+            [("reference", "=", line.name), ("company_id", "=", line.company_id.id)]
         )
         # transaction reference has a unique constraint, we should never get more than 1
         # transaction here.

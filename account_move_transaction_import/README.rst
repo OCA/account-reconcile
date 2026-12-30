@@ -36,11 +36,13 @@ Payment Transaction in Odoo from credit card Payment Provider do
 generates accounting entries (by generating a Payment) when processed.
 Sometimes we do need to import the credit card statement but then the
 accounting entries would be duplicated. Some of the reason to import the
-credit card statement : - Generating a counterpart of multiple payments
-in order to ease the bank statement reconciliation - Make sure all
-payment are registered in the accounting. (If you do some refund or
-payment operation outside Odoo you will still have it in your odoo
-accounting)
+credit card statement:
+
+- Generating a counterpart of multiple payments in order to ease the
+  bank statement reconciliation
+- Make sure all payment are registered in the accounting. (If you do
+  some refund or payment operation outside Odoo you will still have it
+  in your odoo accounting)
 
 This module allows to disable the automatic creation of payment when the
 transaction is processed (option on the Payment Provider). It adds a
@@ -53,6 +55,16 @@ invoices if linked to a transaction with an imported payment
 
 .. contents::
    :local:
+
+Configuration
+=============
+
+- On the Payment Provider, set *Payment Creation Mode* to *Statement
+  Import*. Do not use this mode on a provider used for Point of Sale
+  online payments: they need the payment created by Odoo.
+- On the journal of the credit card statement, enable *Journal used for
+  completion* and add the rule *Match from line name (based on payment
+  transaction reference)*.
 
 Bug Tracker
 ===========

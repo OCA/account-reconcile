@@ -11,6 +11,7 @@ class PaymentProvider(models.Model):
             ("transaction_done", "Transaction Done"),
         ],
         default="transaction_done",
+        required=True,
         help=(
             "Set how the payment related to this provider are created in Odoo :\n"
             "Transaction Done : it is the default mode, a payment will be generated "

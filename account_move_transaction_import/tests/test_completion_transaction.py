@@ -141,3 +141,35 @@ class TestCompleteTransaction(AccountTestInvoicingCommon):
         self.transaction2._set_done()
         self.transaction2._post_process()
         self.assertTrue(self.transaction2.payment_id)
+
+    def test_copy_move_does_not_copy_transaction(self):
+        self.move.button_auto_completion()
+        new_move = self.move.copy()
+        self.assertFalse(new_move.line_ids.transaction_id)
+
+    def test_completion_ignores_transaction_of_other_company(self):
+        company_2 = self.setup_other_company()["company"]
+        provider_2 = self.env["payment.provider"].create(
+            {
+                "name": "Provider Company 2",
+                "code": "none",
+                "state": "test",
+                "company_id": company_2.id,
+                "payment_method_ids": [Command.set([self.payment_method.id])],
+            }
+        )
+        self.env["payment.transaction"].create(
+            {
+                "reference": "555",
+                "partner_id": self.partner_a.id,
+                "provider_id": provider_2.id,
+                "payment_method_id": self.payment_method.id,
+                "amount": 50.0,
+                "currency_id": company_2.currency_id.id,
+            }
+        )
+        self.receivable_aml.name = "555"
+        self.move.with_context(
+            allowed_company_ids=(self.env.company | company_2).ids
+        ).button_auto_completion()
+        self.assertFalse(self.receivable_aml.transaction_id)

@@ -5,4 +5,6 @@ from odoo import fields, models
 class AccountMoveLine(models.Model):
     _inherit = "account.move.line"
 
-    transaction_id = fields.Many2one("payment.transaction")
+    transaction_id = fields.Many2one(
+        "payment.transaction", index="btree_not_null", copy=False
+    )
