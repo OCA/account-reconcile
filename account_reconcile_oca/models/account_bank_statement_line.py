@@ -314,6 +314,13 @@ class AccountBankStatementLine(models.Model):
             else:
                 account = self.journal_id.suspense_account_id
                 partner = self.partner_id.with_company(self.company_id)
+                # What the counterparts exceed the payment by is not posted on the
+                # partner. In another currency, it can be just a rounding difference
+                if self.amount * total_amount < 0 and (
+                    suspense_currency == self.company_id.currency_id
+                    or self.amount * suspense_currency.round(currency_amount) < 0
+                ):
+                    partner = False
                 if partner and total_amount > 0:
                     can_reconcile = True
                     account = partner.property_account_receivable_id
