@@ -384,6 +384,64 @@ class TestReconciliationWidget(TestAccountReconciliationCommon):
         )
 
     @mute_logger("odoo.models.unlink")
+    def test_reconcile_invoice_unreconcile_reconcile(self):
+        """The invoice must be reconciled again when the line is reconciled back.
+
+        Unreconciling the statement line moves the reconciled journal item back
+        into the reconcile data. If that data loses the link with the journal
+        item (``counterpart_line_ids``), reconciling the line again only creates
+        the counterpart entry: the statement line looks reconciled while the
+        invoice keeps an open balance and no matching number in the ledger.
+        """
+        inv1 = self.create_invoice(
+            currency_id=self.currency_euro_id, invoice_amount=100
+        )
+        bank_stmt = self.acc_bank_stmt_model.create(
+            {
+                "journal_id": self.bank_journal_euro.id,
+                "date": time.strftime("%Y-07-15"),
+                "name": "test",
+            }
+        )
+        bank_stmt_line = self.acc_bank_stmt_line_model.create(
+            {
+                "name": "testLine",
+                "journal_id": self.bank_journal_euro.id,
+                "statement_id": bank_stmt.id,
+                "amount": 100,
+                "date": time.strftime("%Y-07-15"),
+            }
+        )
+        receivable = inv1.line_ids.filtered(
+            lambda line: line.account_id.account_type == "asset_receivable"
+        )
+        with Form(
+            bank_stmt_line,
+            view="account_reconcile_oca.bank_statement_line_form_reconcile_view",
+        ) as f:
+            f.add_account_move_line_id = receivable
+        bank_stmt_line.reconcile_bank_line()
+        self.assertTrue(receivable.reconciled)
+        self.assertTrue(receivable.full_reconcile_id)
+
+        bank_stmt_line.unreconcile_bank_line()
+        self.assertFalse(receivable.reconciled)
+        self.assertTrue(
+            bank_stmt_line.reconcile_data_info["counterparts"],
+            "unreconciling must keep the link with the reconciled journal item",
+        )
+
+        bank_stmt_line.reconcile_bank_line()
+        self.assertTrue(bank_stmt_line.is_reconciled)
+        self.assertTrue(
+            receivable.reconciled,
+            "the invoice must be reconciled again, not only booked on the statement",
+        )
+        self.assertTrue(receivable.full_reconcile_id)
+        self.assertTrue(receivable.matching_number)
+        self.assertEqual(0.0, receivable.amount_residual)
+
+    @mute_logger("odoo.models.unlink")
     def test_reconcile_invoice_partial(self):
         """
         We want to partially reconcile two invoices from a single payment.

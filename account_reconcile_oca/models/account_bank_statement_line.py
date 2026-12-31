@@ -792,6 +792,12 @@ class AccountBankStatementLine(models.Model):
                         },
                         move=True,
                     )
+                    # Keep the link with the journal item that was reconciled
+                    # before the unreconcile: without it, reconciling the line
+                    # again only creates the counterpart entry and never
+                    # reconciles it with the invoice.
+                    for line_data in lines:
+                        line_data["counterpart_line_ids"] = reconciled_line.ids
                     data += lines
             else:
                 reconcile_auxiliary_id, lines = self._get_reconcile_line(
