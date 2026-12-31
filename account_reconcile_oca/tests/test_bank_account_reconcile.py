@@ -443,6 +443,74 @@ class TestReconciliationWidget(TestAccountReconciliationCommon):
         self.assertEqual(inv1.amount_residual_signed, 30)
         self.assertEqual(inv2.amount_residual_signed, 70)
 
+    def test_reconcile_invoices_exceeding_payment(self):
+        """The excess of the invoices is not posted on an account of the partner"""
+        self.env["account.reconcile.model"].search([]).active = False
+        for amount, move_type in ((100, "out_invoice"), (-100, "in_invoice")):
+            with self.subTest(move_type=move_type):
+                invoices = self.env["account.move"]
+                for invoice_amount in (100, 50):
+                    invoices |= self.create_invoice(
+                        currency_id=self.currency_euro_id,
+                        invoice_amount=invoice_amount,
+                        move_type=move_type,
+                    )
+                bank_stmt_line = self.acc_bank_stmt_line_model.create(
+                    {
+                        "payment_ref": "testLine",
+                        "journal_id": self.bank_journal_euro.id,
+                        "partner_id": invoices.partner_id.id,
+                        "amount": amount,
+                        "date": time.strftime("%Y-07-15"),
+                    }
+                )
+                lines = invoices.line_ids.filtered(
+                    lambda line: line.account_id.account_type
+                    in ("asset_receivable", "liability_payable")
+                )
+                with Form(
+                    bank_stmt_line,
+                    view="account_reconcile_oca.bank_statement_line_form_reconcile_view",
+                ) as f:
+                    f.add_account_move_line_id = lines[0]
+                    self.assertTrue(f.can_reconcile)
+                    f.add_account_move_line_id = lines[1]
+                    self.assertFalse(f.can_reconcile)
+                self.assertEqual(
+                    bank_stmt_line.reconcile_data_info["data"][-1]["account_id"][0],
+                    self.bank_journal_euro.suspense_account_id.id,
+                )
+
+    def test_reconcile_invoices_exceeding_payment_rounding(self):
+        """A rounding difference does not prevent the reconciliation"""
+        self.env["res.currency.rate"].create(
+            {
+                "currency_id": self.currency_usd_id,
+                "name": time.strftime("%Y-07-01"),
+                "rate": 2,
+            }
+        )
+        self.invoice_matching_models[:1].write(
+            {"active": True, "auto_reconcile": True, "allow_payment_tolerance": False}
+        )
+        invoices = self.env["account.move"]
+        for _i in range(3):
+            invoices |= self.create_invoice(
+                currency_id=self.currency_usd_id, invoice_amount=33.33
+            )
+        # Both are 99.99 USD, but the invoices are 50.01 EUR and the payment 50 EUR
+        bank_stmt_line = self.acc_bank_stmt_line_model.create(
+            {
+                "payment_ref": " ".join(invoices.mapped("name")),
+                "journal_id": self.bank_journal_usd.id,
+                "partner_id": invoices.partner_id.id,
+                "amount": 99.99,
+                "date": time.strftime("%Y-07-15"),
+            }
+        )
+        self.assertTrue(bank_stmt_line.is_reconciled)
+        self.assertEqual(invoices.mapped("amount_residual"), [0, 0, 0])
+
     @mute_logger("odoo.models.unlink")
     def test_reconcile_invoice_partial_supplier(self):
         """
