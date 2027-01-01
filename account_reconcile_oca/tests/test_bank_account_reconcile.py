@@ -1903,3 +1903,129 @@ class TestReconciliationWidget(TestAccountReconciliationCommon):
         )
         self.assertEqual(regex_line.balance, -100.0)
         self.assertEqual(percentage_line.balance, -900.0)
+
+    def test_match_amount_between(self):
+        rule = self.env["account.reconcile.model"].create(
+            {
+                "name": "Between Rule",
+                "trigger": "auto_reconcile",
+                "match_amount": "between",
+                "match_amount_min": 10.0,
+                "match_amount_max": 100.0,
+                "line_ids": [
+                    Command.create(
+                        {
+                            "label": "Write-off",
+                            "account_id": self.company_data[
+                                "default_account_revenue"
+                            ].id,
+                            "amount_type": "percentage",
+                            "amount_string": "100",
+                        }
+                    )
+                ],
+            }
+        )
+        rule.flush_recordset()
+        bank_stmt = self.acc_bank_stmt_model.create(
+            {
+                "journal_id": self.bank_journal_euro.id,
+                "date": time.strftime("%Y-07-15"),
+                "name": "test between",
+            }
+        )
+        line_below, line_in, line_above = self.acc_bank_stmt_line_model.create(
+            [
+                {
+                    "name": "below",
+                    "payment_ref": "below",
+                    "journal_id": self.bank_journal_euro.id,
+                    "statement_id": bank_stmt.id,
+                    "amount": 5.0,
+                    "date": time.strftime("%Y-07-15"),
+                },
+                {
+                    "name": "inside",
+                    "payment_ref": "inside",
+                    "journal_id": self.bank_journal_euro.id,
+                    "statement_id": bank_stmt.id,
+                    "amount": 50.0,
+                    "date": time.strftime("%Y-07-15"),
+                },
+                {
+                    "name": "above",
+                    "payment_ref": "above",
+                    "journal_id": self.bank_journal_euro.id,
+                    "statement_id": bank_stmt.id,
+                    "amount": 150.0,
+                    "date": time.strftime("%Y-07-15"),
+                },
+            ]
+        )
+        self.assertFalse(line_below.is_reconciled)
+        self.assertTrue(line_in.is_reconciled)
+        self.assertFalse(line_above.is_reconciled)
+
+    def test_percentage_st_line_outgoing(self):
+        bank_stmt = self.acc_bank_stmt_model.create(
+            {
+                "journal_id": self.bank_journal_euro.id,
+                "date": time.strftime("%Y-07-15"),
+                "name": "test outgoing",
+            }
+        )
+        bank_stmt_line = self.acc_bank_stmt_line_model.create(
+            {
+                "name": "outgoing",
+                "payment_ref": "outgoing",
+                "journal_id": self.bank_journal_euro.id,
+                "statement_id": bank_stmt.id,
+                "amount": -200.0,
+                "date": time.strftime("%Y-07-15"),
+            }
+        )
+        rule = self.env["account.reconcile.model"].create(
+            {
+                "name": "outgoing percentage model",
+                "trigger": "manual",
+                "match_partner_ids": [],
+                "line_ids": [
+                    Command.create(
+                        {
+                            "label": "Percentage of line",
+                            "account_id": self.company_data[
+                                "default_account_expense"
+                            ].id,
+                            "amount_type": "percentage_st_line",
+                            "amount_string": "40",
+                        }
+                    ),
+                    Command.create(
+                        {
+                            "label": "Remaining",
+                            "account_id": self.company_data[
+                                "default_account_payable"
+                            ].id,
+                            "amount_type": "percentage",
+                            "amount_string": "100",
+                        }
+                    ),
+                ],
+            }
+        )
+        with Form(
+            bank_stmt_line,
+            view="account_reconcile_oca.bank_statement_line_form_reconcile_view",
+        ) as f:
+            self.assertFalse(f.can_reconcile)
+            f.manual_model_id = rule
+            self.assertTrue(f.can_reconcile)
+        bank_stmt_line.reconcile_bank_line()
+        pct_line = bank_stmt_line.move_id.line_ids.filtered(
+            lambda r: r.account_id == self.company_data["default_account_expense"]
+        )
+        rem_line = bank_stmt_line.move_id.line_ids.filtered(
+            lambda r: r.account_id == self.company_data["default_account_payable"]
+        )
+        self.assertEqual(pct_line.balance, 80.0)
+        self.assertEqual(rem_line.balance, 120.0)
