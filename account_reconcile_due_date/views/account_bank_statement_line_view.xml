@@ -11,6 +11,32 @@
         />
         <field name="arch" type="xml">
             <xpath expr="//field[@name='manual_partner_id']" position="after">
+                <field name="date_due" readonly="is_reconciled" />
+            </xpath>
+        </field>
+    </record>
+
+    <record id="account_bank_statement_line_tree" model="ir.ui.view">
+        <field name="model">account.bank.statement.line</field>
+        <field
+            name="inherit_id"
+            ref="account_statement_base.account_bank_statement_line_tree"
+        />
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='date']" position="after">
+                <field name="date_due" optional="show" readonly="is_reconciled" />
+            </xpath>
+        </field>
+    </record>
+
+    <record id="bank_statement_line_form_add_view" model="ir.ui.view">
+        <field name="model">account.bank.statement.line</field>
+        <field
+            name="inherit_id"
+            ref="account_reconcile_oca.bank_statement_line_form_add_view"
+        />
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='date']" position="after">
                 <field name="date_due" />
             </xpath>
         </field>

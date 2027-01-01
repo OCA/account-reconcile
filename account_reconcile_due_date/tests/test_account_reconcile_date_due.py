@@ -1,8 +1,10 @@
 # Copyright 2021 Tecnativa - Víctor Martínez
+# Copyright 2027 Tecnativa - Sergio Teruel
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 
 import time
 
+from odoo import Command, fields
 from odoo.tests import Form, tagged
 
 from odoo.addons.account_reconcile_oca.tests.test_bank_account_reconcile import (
@@ -54,4 +56,32 @@ class TestAccountReconcileOcaDueDate(TestAccountReconciliationCommon):
         )
         self.assertEqual(
             bank_stmt_line.date_due, bank_stmt_line.line_ids[1].date_maturity
+        )
+
+    def test_due_date_auto_reconcile(self):
+        self.env["account.reconcile.model"].create(
+            {
+                "name": "Auto write-off",
+                "rule_type": "writeoff_suggestion",
+                "match_label": "contains",
+                "match_label_param": "CHECK",
+                "auto_reconcile": True,
+                "line_ids": [
+                    Command.create({"account_id": self.current_assets_account.id})
+                ],
+            }
+        )
+        date_due = fields.Date.to_date(time.strftime("%Y-07-30"))
+        bank_stmt_line = self.acc_bank_stmt_line_model.create(
+            {
+                "payment_ref": "CHECK",
+                "journal_id": self.bank_journal_euro.id,
+                "amount": 100,
+                "date": time.strftime("%Y-07-26"),
+                "date_due": date_due,
+            }
+        )
+        self.assertTrue(bank_stmt_line.is_reconciled)
+        self.assertEqual(
+            bank_stmt_line.line_ids.mapped("date_maturity"), [date_due] * 2
         )
