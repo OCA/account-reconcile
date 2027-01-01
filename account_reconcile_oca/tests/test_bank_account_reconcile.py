@@ -1217,6 +1217,97 @@ class TestReconciliationWidget(TestAccountReconciliationCommon):
         self.assertEqual(exchange_line["amount"], 61.42)
         self.assertEqual(exchange_line["currency_amount"], 0)
 
+    def test_delete_counterpart_removes_exchange_line(self):
+        cny = self.env.ref("base.CNY")
+        cny.write({"active": True})
+        cny_journal = self.env["account.journal"].create(
+            {
+                "name": "Bank CNY",
+                "type": "bank",
+                "currency_id": cny.id,
+            }
+        )
+        self.env["res.currency.rate"].create(
+            {
+                "name": time.strftime("%Y-09-10"),
+                "currency_id": cny.id,
+                "inverse_company_rate": 0.125989013758,
+            }
+        )
+        self.env["res.currency.rate"].create(
+            {
+                "name": time.strftime("%Y-09-09"),
+                "currency_id": cny.id,
+                "inverse_company_rate": 0.126225969731,
+            }
+        )
+        bank_stmt = self.acc_bank_stmt_model.create(
+            {
+                "journal_id": cny_journal.id,
+                "date": time.strftime("%Y-09-10"),
+                "name": "test",
+            }
+        )
+        bank_stmt_line = self.acc_bank_stmt_line_model.create(
+            {
+                "name": "testLine",
+                "journal_id": cny_journal.id,
+                "statement_id": bank_stmt.id,
+                "amount": 259200,
+                "date": time.strftime("%Y-09-10"),
+            }
+        )
+        inv = self._create_invoice(
+            currency_id=cny.id,
+            invoice_amount=259200,
+            date_invoice=time.strftime("%Y-09-09"),
+            auto_validate=True,
+        )
+        receivable = inv.line_ids.filtered(
+            lambda line: line.account_id.account_type == "asset_receivable"
+        )
+        with Form(
+            bank_stmt_line,
+            view="account_reconcile_oca.bank_statement_line_form_reconcile_view",
+        ) as f:
+            f.add_account_move_line_id = receivable
+            f.manual_reference = f"account.move.line;{receivable.id}"
+            f.manual_delete = True
+        data = bank_stmt_line.reconcile_data_info["data"]
+        self.assertFalse(
+            [line for line in data if line.get("original_exchange_line_id")]
+        )
+        bank_stmt_line._prepare_reconcile_line_data(data)
+
+        # Also cover an exchange line positioned before its counterpart.
+        bank_stmt_line_rev = self.acc_bank_stmt_line_model.create(
+            {
+                "name": "testLineReversed",
+                "journal_id": cny_journal.id,
+                "statement_id": bank_stmt.id,
+                "amount": 259200,
+                "date": time.strftime("%Y-09-10"),
+            }
+        )
+        with Form(
+            bank_stmt_line_rev,
+            view="account_reconcile_oca.bank_statement_line_form_reconcile_view",
+        ) as f:
+            f.add_account_move_line_id = receivable
+        rev_info = dict(bank_stmt_line_rev.reconcile_data_info)
+        rev_info["data"] = list(reversed(rev_info["data"]))
+        self.assertTrue(rev_info["data"][0].get("original_exchange_line_id"))
+        bank_stmt_line_rev.reconcile_data_info = rev_info
+        bank_stmt_line_rev.manual_reference = f"account.move.line;{receivable.id}"
+        bank_stmt_line_rev.manual_delete = True
+        bank_stmt_line_rev._onchange_manual_reconcile_reference()
+        rev_data = bank_stmt_line_rev.reconcile_data_info["data"]
+        self.assertFalse(
+            [line for line in rev_data if line.get("original_exchange_line_id")]
+        )
+        self.assertFalse([line for line in rev_data if line.get("id") == receivable.id])
+        bank_stmt_line_rev._prepare_reconcile_line_data(rev_data)
+
     def test_invoice_foreign_currency_change(self):
         self.env["res.currency.rate"].create(
             {

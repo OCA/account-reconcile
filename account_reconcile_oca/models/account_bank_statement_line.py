@@ -434,21 +434,21 @@ class AccountBankStatementLine(models.Model):
         related_move_line_id = False
         deleted_move_line_ids = []
         for line in data:
-            if (
-                self.manual_delete
-                and related_move_line_id
-                and line.get("original_exchange_line_id") == related_move_line_id
-            ):
-                # We should remove the related exchange rate line
-                continue
             if line["reference"] == self.manual_reference:
                 if self.manual_delete:
+                    related_move_line_id = line.get("id")
                     deleted_move_line_ids += line.get("counterpart_line_ids", [])
                     self.update(self._get_manual_delete_vals())
                     continue
                 else:
                     self._process_manual_reconcile_from_line(line)
             new_data.append(line)
+        if related_move_line_id:
+            new_data = [
+                line
+                for line in new_data
+                if line.get("original_exchange_line_id") != related_move_line_id
+            ]
         new_data = self._remove_early_payment_discount_lines(
             new_data, deleted_move_line_ids
         )
