@@ -1,4 +1,4 @@
-const {onWillStart, useState, useSubEnv} = owl;
+const {onWillStart, status, useState, useSubEnv} = owl;
 import {useBus, useService} from "@web/core/utils/hooks";
 import {KanbanController} from "@web/views/kanban/kanban_controller";
 import {View} from "@web/views/view";
@@ -74,7 +74,10 @@ export class ReconcileController extends KanbanController {
             context: this.props.context,
         });
         this.action.doAction(action, {
-            onClose: async () => {
+            onClose: async (onCloseInfo) => {
+                if (onCloseInfo?.noReload || status(this) === "destroyed") {
+                    return;
+                }
                 await this.model.root.load();
                 await this.updateJournalInfo();
                 this.render(true);

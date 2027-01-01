@@ -1,3 +1,4 @@
+const {status} = owl;
 import {KanbanRenderer} from "@web/views/kanban/kanban_renderer";
 import {ReconcileKanbanRecord} from "./reconcile_kanban_record.esm.js";
 import {formatMonetary} from "@web/views/fields/formatters";
@@ -47,8 +48,11 @@ export class ReconcileRenderer extends KanbanRenderer {
         );
         const model = this.props.list.model;
         this.action.doAction(action, {
-            async onClose() {
-                model.root.load();
+            onClose: async (onCloseInfo) => {
+                if (onCloseInfo?.noReload || status(this) === "destroyed") {
+                    return;
+                }
+                await model.root.load();
             },
         });
     }
