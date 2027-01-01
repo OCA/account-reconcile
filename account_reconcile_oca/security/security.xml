@@ -5,4 +5,9 @@
         <field name="model_id" ref="model_account_account_reconcile" />
         <field name="domain_force">[('company_id','in',company_ids)]</field>
     </record>
+    <record id="rule_account_account_reconcile_data_user" model="ir.rule">
+        <field name="name">account.account.reconcile.data: own records</field>
+        <field name="model_id" ref="model_account_account_reconcile_data" />
+        <field name="domain_force">[('user_id', '=', user.id)]</field>
+    </record>
 </odoo>
