@@ -83,6 +83,7 @@ Contributors
   - Víctor Martínez
   - Alexandre D. Díaz
   - Eduardo Ezerouali
+  - Sergio Teruel
 
 Maintainers
 -----------
