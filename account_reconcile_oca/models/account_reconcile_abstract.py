@@ -51,7 +51,7 @@ class AccountReconcileAbstract(models.AbstractModel):
         original_amount = amount = net_amount = line.debit - line.credit
         line_currency = line.currency_id
         if is_counterpart:
-            currency_amount = -line.amount_residual_currency or line.amount_residual
+            currency_amount = -line.amount_residual_currency
             amount = -line.amount_residual
             currency = line.currency_id or line.company_id.currency_id
             original_amount = net_amount = -line.amount_residual

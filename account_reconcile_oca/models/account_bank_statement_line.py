@@ -223,6 +223,17 @@ class AccountBankStatementLine(models.Model):
                     new_data.append(line)
             else:
                 new_data.append(line)
+        if is_new_line and move_line.currency_id.is_zero(
+            move_line.amount_residual_currency
+        ):
+            raise UserError(
+                self.env._(
+                    "%(line)s has nothing open in %(currency)s, so it can't be "
+                    "reconciled with a bank transaction.",
+                    line=move_line.display_name,
+                    currency=move_line.currency_id.name,
+                )
+            )
         if not is_new_line and not keep_current:
             new_data = self._remove_early_payment_discount_lines(
                 new_data, move_line.ids
@@ -1189,7 +1200,12 @@ class AccountBankStatementLine(models.Model):
             )
         )
         query.groupby = SQL.identifier(self._table, "id")
-        query.having = SQL("COUNT(*) = 1")
+        # Only what is open in the line's own currency is an amount to pay: a rounding
+        # or exchange difference open in the company's currency isn't.
+        query.having = SQL(
+            "COUNT(*) = 1 AND bool_and(%s <> 0)",
+            SQL.identifier(move_line._table, "amount_residual_currency"),
+        )
         return query
 
     def _do_auto_reconcile_invoices(self):
